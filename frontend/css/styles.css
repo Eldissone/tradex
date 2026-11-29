@@ -9473,7 +9473,7 @@ footer {
 .admin-settings-form[hidden],
 .channel-remove[hidden],
 .channel-field-note[hidden] {
-  display: none;
+  display: none !important;
 }
 
 #btnConfigureChannels {
