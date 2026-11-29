@@ -2,6 +2,7 @@
 // Ciclo manual: o modelo pede ferramentas, executamos e devolvemos os resultados até haver resposta final.
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../../config/env.js';
+import { getChannels } from '../channels.js';
 import { ASSISTANT_TOOLS, runAssistantTool } from './tools.js';
 
 const MAX_TOOL_ROUNDS = 6;
@@ -26,13 +27,18 @@ Como trabalhas:
 - Não prometas datas exactas, descontos nem condições que as ferramentas não confirmem.`;
 
 let client = null;
+let clientKey = null;
 
-export function assistantEnabled() {
-  return Boolean(env.ANTHROPIC_API_KEY);
+export async function assistantEnabled() {
+  return Boolean((await getChannels()).ANTHROPIC_API_KEY);
 }
 
-function getClient() {
-  if (!client) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 });
+async function getClient() {
+  const { ANTHROPIC_API_KEY: apiKey } = await getChannels();
+  if (!client || apiKey !== clientKey) {
+    clientKey = apiKey;
+    client = new Anthropic({ apiKey, maxRetries: 2, timeout: 60_000 });
+  }
   return client;
 }
 
@@ -49,7 +55,7 @@ function textOf(content) {
  * @returns {{ reply: string, handoff: string|null, history: Array }}
  */
 export async function runAssistant({ history, userText, ctx, clientOverride }) {
-  const api = clientOverride || getClient();
+  const api = clientOverride || await getClient();
   const messages = [...history, { role: 'user', content: userText }];
   ctx.handoff = null;
 

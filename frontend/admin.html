@@ -128,6 +128,7 @@
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
             <span>Notificações</span>
+            <span class="admin-badge-count" id="adminNotificationsBadge" hidden>0</span>
           </button>
 
           <div class="admin-nav-group-title">MARKETING & CONTEÚDOS</div>
@@ -570,7 +571,7 @@
           <div class="admin-panel-head">
             <div>
               <h1 class="admin-panel-title">Notificações aos Clientes</h1>
-              <p class="admin-panel-subtitle">Os clientes são avisados automaticamente por WhatsApp e e-mail quando a encomenda é registada, o pagamento é validado ou o estado muda.</p>
+              <p class="admin-panel-subtitle">Os clientes são avisados automaticamente por WhatsApp e e-mail sobre as encomendas, os documentos, os pedidos de produto e a conta.</p>
             </div>
           </div>
 
@@ -596,6 +597,13 @@
 
             <div class="admin-card-box">
               <h3 class="admin-box-title">Histórico de notificações</h3>
+              <div class="admin-filters-bar" id="adminNotifFilters">
+                <button type="button" class="admin-filter-pill active" data-status="">Todas</button>
+                <button type="button" class="admin-filter-pill" data-status="FAILED">Não enviadas<span id="notifFailedCount"></span></button>
+                <button type="button" class="admin-filter-pill" data-status="SENT">Enviadas</button>
+                <button type="button" class="btn-dark" id="btnRefreshNotifications">Actualizar</button>
+              </div>
+              <p class="proof-upload-feedback" id="notifLogFeedback" role="status"></p>
               <ul class="admin-notif-log-list" id="adminNotifLogList"></ul>
             </div>
           </div>
@@ -652,6 +660,68 @@
               <p class="admin-panel-subtitle">Prazos, frete, taxas de entrega e dados bancários mostrados no checkout. Apenas administradores podem alterar.</p>
             </div>
           </div>
+
+          <form class="admin-card-box admin-settings-form" id="formChannelSettings" autocomplete="off" novalidate hidden>
+            <h3 class="admin-box-title">Canais de notificação</h3>
+            <p class="channel-intro">E-mail e WhatsApp usados para avisar os clientes. Palavras-passe e tokens ficam cifrados e não voltam a ser mostrados.</p>
+            <div class="admin-settings-grid">
+              <fieldset>
+                <legend>E-mail (SMTP)</legend>
+                <div class="channel-field">
+                  <label>Servidor <input type="text" class="checkout-input" data-channel="SMTP_HOST" placeholder="smtp.gmail.com" autocomplete="off" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Porta <input type="text" class="checkout-input" data-channel="SMTP_PORT" placeholder="587" autocomplete="off" spellcheck="false" inputmode="numeric" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Utilizador <input type="text" class="checkout-input" data-channel="SMTP_USER" placeholder="o endereço de e-mail" autocomplete="off" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Palavra-passe <input type="password" class="checkout-input" data-channel="SMTP_PASS" placeholder="palavra-passe de aplicação" autocomplete="new-password" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Remetente <input type="text" class="checkout-input" data-channel="MAIL_FROM" placeholder="TradeX Global &lt;geral@empresa.com&gt;" autocomplete="off" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Responder para (opcional) <input type="text" class="checkout-input" data-channel="MAIL_REPLY_TO" placeholder="vazio = o remetente" autocomplete="off" spellcheck="false" /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>WhatsApp (Meta Cloud API)</legend>
+                <div class="channel-field">
+                  <label>ID do número (Phone number ID) <input type="text" class="checkout-input" data-channel="WHATSAPP_PHONE_NUMBER_ID" placeholder="não é o número de telefone" autocomplete="off" spellcheck="false" inputmode="numeric" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Token de acesso <input type="password" class="checkout-input" data-channel="WHATSAPP_ACCESS_TOKEN" placeholder="token permanente" autocomplete="new-password" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>App Secret <input type="password" class="checkout-input" data-channel="WHATSAPP_APP_SECRET" placeholder="segredo da aplicação Meta" autocomplete="new-password" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Token de verificação do webhook <input type="password" class="checkout-input" data-channel="WHATSAPP_VERIFY_TOKEN" placeholder="texto à sua escolha" autocomplete="new-password" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Modelo de aviso aprovado <input type="text" class="checkout-input" data-channel="WHATSAPP_TEMPLATE_ORDER_UPDATE" placeholder="aviso_tradex" autocomplete="off" spellcheck="false" /></label>
+                </div>
+                <div class="channel-field">
+                  <label>Idioma do modelo <input type="text" class="checkout-input" data-channel="WHATSAPP_TEMPLATE_LANGUAGE" placeholder="pt_PT" autocomplete="off" spellcheck="false" /></label>
+                </div>
+                <p class="channel-intro">URL do webhook a indicar na Meta:<br><code id="channelWebhookUrl"></code></p>
+              </fieldset>
+              <fieldset>
+                <legend>Assistente IA (opcional)</legend>
+                <div class="channel-field">
+                  <label>Chave da API Anthropic <input type="password" class="checkout-input" data-channel="ANTHROPIC_API_KEY" placeholder="sk-ant-…" autocomplete="new-password" spellcheck="false" /></label>
+                </div>
+                <p class="channel-intro">Sem chave, as conversas WhatsApp vão directamente para a equipa.</p>
+              </fieldset>
+            </div>
+            <div class="admin-settings-actions">
+              <button type="submit" class="btn-dark channel-save">Guardar canais</button>
+              <button type="button" class="btn-outline-dark" id="btnTestEmail">Enviar e-mail de teste para mim</button>
+              <span class="proof-upload-feedback" id="channelSettingsFeedback" role="status"></span>
+            </div>
+          </form>
 
           <form class="admin-card-box admin-settings-form" id="formShippingSettings" novalidate>
             <h3 class="admin-box-title">Envio e entrega</h3>

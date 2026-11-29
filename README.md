@@ -130,7 +130,7 @@ npm run db:seed                # Repõe categorias, produtos, fornecedores e lot
 - **Encomenda:** `AWAITING_PAYMENT` → `PAYMENT_CONFIRMED` → `PROCESSING_SUPPLIER` → `IN_INTERNATIONAL_TRANSIT` → `ARRIVED_IN_ANGOLA` → `READY_FOR_PICKUP` ou `OUT_FOR_DELIVERY` → `DELIVERED` (ou `CANCELLED`).
 - **Pagamento:** só por transferência bancária. O cliente envia o comprovativo (PDF, JPG ou PNG até 5 MB); a tesouraria aprova ou rejeita no backoffice.
 - **Preços:** calculados sempre no servidor a partir da base de dados e das configurações (prazos, frete, seguro, taxas de entrega).
-- **Notificações:** WhatsApp e e-mail em cada marco da encomenda. Sem credenciais, os envios ficam registados como "simulado".
+- **Notificações:** WhatsApp e e-mail em cada marco da encomenda. Sem credenciais nada é enviado: os avisos ficam no histórico como não enviados, para reenviar.
 - **Assistente WhatsApp:** responde, consulta encomendas, cria encomendas e passa à equipa quando necessário. Sem `ANTHROPIC_API_KEY`, as conversas vão directamente para a equipa.
 
 ## Problemas frequentes

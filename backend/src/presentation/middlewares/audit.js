@@ -3,7 +3,7 @@ import { purgeAnalytics } from '../../application/analytics.js';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const SECURITY_STATUSES = new Set([401, 403, 429]);
-const SECRET_KEY = /pass|token|secret|authorization|hash/i;
+const SECRET_KEY = /pass|token|secret|authorization|hash|api_?key/i;
 const MAX_DETAILS = 4000;
 
 function redact(value, depth = 0) {

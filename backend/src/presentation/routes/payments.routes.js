@@ -7,7 +7,7 @@ import { getSetting } from '../../infrastructure/settings.js';
 import { optionalAuth, requireAuth, requireStaff, isStaff } from '../middlewares/auth.js';
 import { serializePayment, serializeOrder, ORDER_INCLUDE } from '../serializers.js';
 import multer from 'multer';
-import { notifyOrderEvent } from '../../infrastructure/notifications/index.js';
+import { notifyOrderEvent, dispatch } from '../../infrastructure/notifications/index.js';
 
 import { rateLimit } from '../middlewares/rate-limit.js';
 
@@ -117,7 +117,7 @@ paymentsRouter.post('/:orderNumber/proof', proofLimiter, optionalAuth, upload.si
   // Remove o ficheiro anterior, se tiver sido substituído
   if (payment.proofPath && payment.proofPath !== storedPath) await deleteProof(payment.proofPath);
 
-  notifyOrderEvent(order.id, 'proof_received');
+  await dispatch(notifyOrderEvent(order.id, 'proof_received'));
   const updated = await prisma.order.findUnique({ where: { id: order.id }, include: ORDER_INCLUDE });
   return res.json({ ok: true, data: serializeOrder(updated) });
 });
@@ -184,7 +184,7 @@ paymentsRouter.post('/:id/review', requireStaff, async (req, res) => {
     ops.push(prisma.order.update({ where: { id: payment.orderId }, data: { status: 'PAYMENT_CONFIRMED' } }));
   }
   await prisma.$transaction(ops);
-  notifyOrderEvent(payment.orderId, approved ? 'payment_approved' : 'payment_declined', { reason: note });
+  await dispatch(notifyOrderEvent(payment.orderId, approved ? 'payment_approved' : 'payment_declined', { reason: note }));
 
   const updated = await prisma.payment.findUnique({ where: { id: payment.id }, include: { order: true } });
   return res.json({ ok: true, data: serializePayment(updated) });
@@ -233,7 +233,7 @@ paymentsRouter.post('/webhook', async (req, res) => {
       }
     })
   ]);
-  notifyOrderEvent(order.id, approved ? 'payment_approved' : 'payment_declined', { reason: 'Pagamento recusado pelo banco.' });
+  await dispatch(notifyOrderEvent(order.id, approved ? 'payment_approved' : 'payment_declined', { reason: 'Pagamento recusado pelo banco.' }));
 
   return res.json({ ok: true });
 });

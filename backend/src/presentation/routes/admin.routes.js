@@ -6,11 +6,12 @@ import { requireStaff, requireAdmin } from '../middlewares/auth.js';
 import { hashPassword } from '../../infrastructure/auth/auth.js';
 import multer from 'multer';
 import { env } from '../../config/env.js';
+import { getChannels, describeChannels, saveChannels, canStoreSecrets, CHANNEL_FIELDS, SECRET_FIELDS } from '../../infrastructure/channels.js';
 import { whatsappConfigured } from '../../infrastructure/notifications/whatsapp.js';
-import { emailConfigured } from '../../infrastructure/notifications/email.js';
+import { emailConfigured, emailError, sendEmail } from '../../infrastructure/notifications/email.js';
 import { assistantEnabled } from '../../infrastructure/assistant/assistant.js';
 import { sendStaffReply } from '../../application/whatsapp-conversations.js';
-import { notifyOrderEvent } from '../../infrastructure/notifications/index.js';
+import { notifyOrderEvent, resendNotification, canResend, dispatch, inBatches } from '../../infrastructure/notifications/index.js';
 
 import { ORDER_STATUS_LABELS } from '../serializers.js';
 import { visitSummary, cartReport } from '../../application/analytics.js';
@@ -132,18 +133,72 @@ adminRouter.get('/shipments', async (_req, res) => {
 });
 
 // Estado das integrações (para o backoffice mostrar o que está activo)
-adminRouter.get('/integrations', (_req, res) => {
+adminRouter.get('/integrations', async (_req, res) => {
+  const config = await getChannels();
   res.json({
     ok: true,
     data: {
-      whatsapp: whatsappConfigured(),
-      whatsappWebhook: Boolean(env.WHATSAPP_APP_SECRET && env.WHATSAPP_VERIFY_TOKEN),
-      whatsappTemplate: Boolean(env.WHATSAPP_TEMPLATE_ORDER_UPDATE),
-      email: emailConfigured(),
-      assistant: assistantEnabled(),
+      whatsapp: await whatsappConfigured(),
+      whatsappWebhook: Boolean(config.WHATSAPP_APP_SECRET && config.WHATSAPP_VERIFY_TOKEN),
+      whatsappTemplate: Boolean(config.WHATSAPP_TEMPLATE_ORDER_UPDATE),
+      email: await emailConfigured(),
+      emailError: await emailError(),
+      assistant: await assistantEnabled(),
       assistantModel: env.ASSISTANT_MODEL
     }
   });
+});
+
+// ---- Canais de notificação (só ADMIN). Os segredos entram mas nunca saem. ----
+const text = z.string().trim().max(600);
+const mailAddress = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const channelRules = {
+  SMTP_HOST: text.regex(/^[A-Za-z0-9.-]*$/, 'Servidor SMTP inválido (ex.: smtp.gmail.com).'),
+  SMTP_PORT: text.refine(v => !v || (/^\d+$/.test(v) && Number(v) > 0 && Number(v) < 65536), 'Porta SMTP inválida.'),
+  MAIL_FROM: text.refine(v => !v || mailAddress.test(v.match(/<([^>]*)>$/)?.[1] ?? v), 'Remetente inválido. Use "Nome <email>" ou só o e-mail.'),
+  MAIL_REPLY_TO: text.refine(v => !v || mailAddress.test(v), 'E-mail de resposta inválido.'),
+  WHATSAPP_PHONE_NUMBER_ID: text.regex(/^\d*$/, 'O ID do número só tem algarismos (não é o número de telefone).'),
+  WHATSAPP_TEMPLATE_ORDER_UPDATE: text.regex(/^[a-z0-9_]*$/, 'Nome do modelo: só minúsculas, algarismos e "_".'),
+  WHATSAPP_TEMPLATE_LANGUAGE: text.regex(/^([a-z]{2,3}(_[A-Z]{2})?)?$/, 'Idioma inválido (ex.: pt_PT).')
+};
+const channelsSchema = z.object({
+  values: z.object(Object.fromEntries(CHANNEL_FIELDS.map(f => [f, (channelRules[f] || text).optional()]))),
+  clear: z.array(z.enum(CHANNEL_FIELDS)).default([])
+});
+
+adminRouter.get('/channels', requireAdmin, async (_req, res) => {
+  res.json({ ok: true, data: await describeChannels() });
+});
+
+adminRouter.put('/channels', requireAdmin, async (req, res) => {
+  const { values, clear } = channelsSchema.parse(req.body);
+  if (!canStoreSecrets() && Object.entries(values).some(([f, v]) => v && SECRET_FIELDS.has(f))) {
+    return res.status(409).json({ ok: false, message: 'Defina JWT_SECRET no ambiente da API antes de guardar palavras-passe e tokens.' });
+  }
+  await saveChannels(values, clear);
+  res.json({ ok: true, data: await describeChannels() });
+});
+
+// E-mail de teste para o próprio administrador
+adminRouter.post('/channels/test-email', requireAdmin, async (req, res) => {
+  const result = await sendEmail({
+    to: req.user.email,
+    subject: 'Teste de e-mail — TradeX',
+    text: 'Este é um e-mail de teste enviado pelo backoffice da TradeX. Se o recebeu, o canal de e-mail está a funcionar.'
+  });
+  if (result.status !== 'SENT') return res.status(502).json({ ok: false, message: result.error });
+  res.json({ ok: true, data: { to: req.user.email } });
+});
+
+// SIMULATED só existe em registos antigos: nunca saíram, por isso contam como não enviados
+const NOT_SENT = ['FAILED', 'SIMULATED'];
+
+const serializeNotification = (n) => ({
+  id: n.id, channel: n.channel, recipient: n.recipient, event: n.event, subject: n.subject,
+  body: n.body, createdAt: n.createdAt, canResend: canResend(n),
+  status: n.status === 'SENT' ? 'SENT' : 'FAILED',
+  error: n.status === 'SIMULATED' ? 'Nunca foi enviada: o canal não estava configurado.' : n.error,
+  orderNumber: n.order?.number || null, customerName: n.order?.customerName || null
 });
 
 // Envio manual de uma mensagem ao cliente de uma encomenda (WhatsApp + e-mail)
@@ -154,27 +209,39 @@ adminRouter.post('/notifications/send', async (req, res) => {
   }).parse(req.body);
   const order = await prisma.order.findUnique({ where: { number: orderNumber.toUpperCase() } });
   if (!order) return res.status(404).json({ ok: false, message: 'Encomenda não encontrada.' });
-  await notifyOrderEvent(order.id, 'manual', { message });
-  const sent = await prisma.notification.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'desc' }, take: 2 });
-  return res.json({ ok: true, data: sent });
+  const sent = await notifyOrderEvent(order.id, 'manual', { message });
+  if (!sent.length) return res.status(500).json({ ok: false, message: 'Não foi possível enviar a mensagem.' });
+  return res.json({ ok: true, data: sent.map(serializeNotification) });
 });
 
-// Histórico de notificações
+// Histórico de notificações (opcionalmente só um estado) com o total de não enviadas
 adminRouter.get('/notifications', async (req, res) => {
   const take = Math.min(200, parseInt(req.query.limit, 10) || 50);
-  const list = await prisma.notification.findMany({
-    orderBy: { createdAt: 'desc' },
-    take,
-    include: { order: { select: { number: true, customerName: true } } }
-  });
-  return res.json({
-    ok: true,
-    data: list.map(n => ({
-      id: n.id, channel: n.channel, recipient: n.recipient, event: n.event, subject: n.subject,
-      body: n.body, status: n.status, error: n.error, createdAt: n.createdAt,
-      orderNumber: n.order?.number || null, customerName: n.order?.customerName || null
-    }))
-  });
+  const where = req.query.status === 'FAILED' ? { status: { in: NOT_SENT } }
+    : req.query.status === 'SENT' ? { status: 'SENT' }
+    : {};
+  const [list, failed] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take,
+      include: { order: { select: { number: true, customerName: true } } }
+    }),
+    prisma.notification.count({ where: { status: { in: NOT_SENT } } })
+  ]);
+  return res.json({ ok: true, failed, data: list.map(serializeNotification) });
+});
+
+// Reenvio de uma notificação não enviada
+adminRouter.post('/notifications/:id/resend', async (req, res) => {
+  const found = await prisma.notification.findUnique({ where: { id: req.params.id } });
+  if (!found) return res.status(404).json({ ok: false, message: 'Notificação não encontrada.' });
+  if (!canResend(found)) {
+    return res.status(409).json({ ok: false, message: found.status === 'SENT' ? 'Esta notificação já foi enviada.' : 'Este e-mail tem um link temporário: o cliente deve pedir um novo.' });
+  }
+  const updated = await resendNotification(found);
+  if (!updated) return res.status(409).json({ ok: false, message: 'Esta notificação já está a ser reenviada.' });
+  return res.json({ ok: true, data: serializeNotification(updated) });
 });
 
 // ---- Conversas WhatsApp ----
@@ -641,7 +708,8 @@ adminRouter.post('/shipments/:code/status', async (req, res) => {
     for (const order of shipment.orders) {
       if (['DELIVERED', 'CANCELLED', 'RETURNED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(order.status)) continue;
       propagated++;
-      notifyIds.push(order.id);
+      // Só avisa se houver novidade: estado diferente ou uma nota da equipa
+      if (order.status !== orderStatus || note) notifyIds.push(order.id);
       ops.push(prisma.order.update({ where: { id: order.id }, data: { status: orderStatus } }));
       ops.push(prisma.trackingEvent.create({
         data: {
@@ -659,10 +727,7 @@ adminRouter.post('/shipments/:code/status', async (req, res) => {
   }
 
   await prisma.$transaction(ops);
-  // Envia em sequência, sem atrasar a resposta
-  (async () => {
-    for (const id of notifyIds) await notifyOrderEvent(id, 'status_changed');
-  })();
+  await dispatch(inBatches(notifyIds, (id) => notifyOrderEvent(id, 'status_changed', { note })));
   return res.json({ ok: true, propagated });
 });
 

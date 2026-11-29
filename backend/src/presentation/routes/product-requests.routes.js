@@ -4,6 +4,7 @@ import multer from 'multer';
 import { prisma } from '../../infrastructure/database/prisma.js';
 import { optionalAuth, requireStaff } from '../middlewares/auth.js';
 import { rateLimit } from '../middlewares/rate-limit.js';
+import { notifyProductRequest, dispatch } from '../../infrastructure/notifications/index.js';
 import { MAX_IMAGE_BYTES, detectImageType, savePublicImage } from '../../infrastructure/storage/public-uploads.js';
 
 // Pedidos de produtos que ainda não existem no catálogo.
@@ -76,6 +77,7 @@ productRequestsRouter.post('/', createLimiter, optionalAuth, imageUpload.single(
       imageUrl: publicUrl(req, stored)
     }
   });
+  await dispatch(notifyProductRequest(created, 'received'));
   return res.status(201).json({ ok: true, data: { id: created.id, status: created.status } });
 });
 
@@ -103,7 +105,10 @@ productRequestsRouter.patch('/:id', requireStaff, async (req, res) => {
   if (input.status !== undefined) data.status = input.status;
   if (input.adminNote !== undefined) data.adminNote = input.adminNote || null;
   if (input.productId !== undefined) data.productId = input.productId || null;
+  const before = await prisma.productRequest.findUnique({ where: { id: req.params.id }, select: { status: true } });
   const updated = await prisma.productRequest.update({ where: { id: req.params.id }, data });
+  // Só uma mudança de estado avisa o cliente (a nota interna nunca é enviada)
+  if (before && before.status !== updated.status) await dispatch(notifyProductRequest(updated, updated.status));
   return res.json({ ok: true, data: serialize(updated) });
 });
 

@@ -37,7 +37,7 @@ Frontend: cada página `*.html` carrega o seu módulo em `frontend/js/` (`catalo
 | `Payment` | Pagamento da encomenda, com o comprovativo (caminho, tipo, tamanho), quem validou e o motivo de rejeição |
 | `Shipment` | Lote de envio do agente parceiro; várias encomendas apontam para o mesmo lote |
 | `TrackingEvent` | Histórico visível ao cliente (um evento por mudança de estado) |
-| `Notification` | Registo de cada WhatsApp/e-mail enviado ou simulado |
+| `Notification` | Registo de cada WhatsApp/e-mail, enviado ou não |
 | `Conversation`, `ConversationMessage` | Conversas WhatsApp: estado (`BOT`/`HUMAN`/`CLOSED`), histórico visível à equipa e histórico técnico do assistente |
 | `Setting` | Configurações editáveis (`shipping`, `bank`, `payments`, `cms`) em JSON |
 
@@ -53,7 +53,7 @@ O estado da encomenda, o do pagamento e o do lote de envio são ciclos distintos
 
 **Lotes.** A equipa associa encomendas pagas a um lote. Ao marcar o lote como enviado ou chegado a Angola, cada encomenda do lote muda de estado, ganha um evento de rastreio e o cliente é avisado.
 
-**Notificações.** `notifyOrderEvent` (em `infrastructure/notifications`) monta a mensagem e envia por e-mail e WhatsApp. No WhatsApp, usa texto livre se o cliente escreveu nas últimas 24 h e o modelo aprovado caso contrário. Nunca lança erro a quem a chama: falhas ficam em `Notification`. Sem credenciais, o estado é `SIMULATED`.
+**Notificações.** `notifyOrderEvent` (em `infrastructure/notifications`) monta a mensagem e envia por e-mail e WhatsApp. No WhatsApp, usa texto livre se o cliente escreveu nas últimas 24 h e o modelo aprovado caso contrário. Nunca lança erro a quem a chama: falhas ficam em `Notification`. Sem credenciais, o estado é `FAILED` com o motivo e pode reenviar-se. Na Vercel o envio é aguardado antes da resposta.
 
 **Assistente WhatsApp.**
 1. A Meta chama `POST /webhooks/whatsapp`; a assinatura é verificada sobre o corpo bruto e a API responde 200 logo.

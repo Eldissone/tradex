@@ -7,7 +7,7 @@ import { getSetting } from '../settings.js';
 import { ORDER_STATUS_LABELS } from '../../presentation/serializers.js';
 import { createOrder, OrderError } from '../../application/orders.js';
 import { normalizePhone } from '../notifications/whatsapp.js';
-import { notifyOrderEvent } from '../notifications/index.js';
+import { notifyOrderEvent, dispatch } from '../notifications/index.js';
 
 const kz = (v) => `${Number(v || 0).toLocaleString('pt-AO')} Kz`;
 
@@ -198,7 +198,7 @@ const handlers = {
         paymentMethod: 'bank_transfer'
       }, { channel: 'WHATSAPP', conversationId: ctx.conversationId });
 
-      notifyOrderEvent(order.id, 'order_created');
+      await dispatch(notifyOrderEvent(order.id, 'order_created'));
       const bank = await getSetting('bank');
       return json({
         ok: true,

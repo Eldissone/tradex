@@ -10,10 +10,15 @@ const STATUS_LABEL = { BOT: 'Assistente', HUMAN: 'Equipa', CLOSED: 'Encerrada' }
 const AUTHOR_LABEL = { CUSTOMER: 'Cliente', BOT: 'Assistente', STAFF: 'Equipa', SYSTEM: 'Aviso automático' };
 const EVENT_LABEL = {
   order_created: 'Encomenda registada', proof_received: 'Comprovativo recebido', payment_approved: 'Pagamento confirmado',
-  payment_declined: 'Comprovativo rejeitado', status_changed: 'Mudança de estado', manual: 'Mensagem manual', password_reset: 'Recuperação de senha'
+  payment_declined: 'Comprovativo rejeitado', status_changed: 'Mudança de estado', manual: 'Mensagem manual', password_reset: 'Recuperação de senha',
+  document_added: 'Novo documento', product_request_received: 'Pedido de produto recebido', product_request_updated: 'Pedido de produto actualizado',
+  account_created: 'Conta criada', password_changed: 'Palavra-passe alterada'
 };
 
-const state = { filter: 'HUMAN', selectedId: null, list: [] };
+const state = { filter: 'HUMAN', selectedId: null, list: [], notifFilter: '' };
+const NOTIF_STATUS_LABEL = { SENT: 'enviado', FAILED: 'não enviado' };
+// Estado de entrega nas conversas (SIMULATED só em mensagens antigas)
+const DELIVERY_LABEL = { SENT: 'enviado', DELIVERED: 'entregue', READ: 'lido', FAILED: 'não enviado', SIMULATED: 'não enviado' };
 let pollTimer = null;
 
 // ---------------- Conversas ----------------
@@ -84,7 +89,7 @@ async function openConversation(id) {
     <div class="conv-messages" id="convMessages">
       ${c.messages.map(m => `
         <div class="conv-msg conv-msg-${m.direction === 'IN' ? 'in' : 'out'} conv-msg-${m.author.toLowerCase()}">
-          <span class="conv-msg-meta">${AUTHOR_LABEL[m.author] || m.author} • ${when(m.createdAt)}${m.deliveryStatus && m.direction === 'OUT' ? ` • ${esc(m.deliveryStatus === 'SIMULATED' ? 'simulado' : m.deliveryStatus.toLowerCase())}` : ''}</span>
+          <span class="conv-msg-meta">${AUTHOR_LABEL[m.author] || m.author} • ${when(m.createdAt)}${m.deliveryStatus && m.direction === 'OUT' ? ` • ${esc(DELIVERY_LABEL[m.deliveryStatus] || m.deliveryStatus.toLowerCase())}` : ''}</span>
           <p>${esc(m.text).replace(/\n/g, '<br>')}</p>
         </div>`).join('')}
     </div>
@@ -154,16 +159,16 @@ async function renderIntegrations() {
   const res = await api.admin.integrations();
   if (!res.ok) return;
   const d = res.data.data;
-  const row = (name, on, okText, offText) => `
+  const row = (name, on, okText, offText, error) => `
     <div class="admin-channel-row">
-      <div class="channel-info"><strong>${name}</strong><span>${on ? okText : offText}</span></div>
-      <span class="client-status-pill ${on ? '' : 'pill-off'}">${on ? 'ACTIVO' : 'SIMULADO'}</span>
+      <div class="channel-info"><strong>${name}</strong><span${error ? ' class="notif-error"' : ''}>${error ? `Falha na ligação: ${esc(error)}` : on ? okText : offText}</span></div>
+      <span class="client-status-pill ${error ? 'pill-error' : on ? '' : 'pill-off'}">${error ? 'ERRO' : on ? 'ACTIVO' : 'POR CONFIGURAR'}</span>
     </div>`;
   box.innerHTML = [
-    row('WhatsApp Business (envio)', d.whatsapp, 'Mensagens enviadas pela Cloud API.', 'Sem credenciais: as mensagens ficam registadas mas não são enviadas.'),
+    row('E-mail (SMTP)', d.email, 'E-mails enviados.', 'Sem SMTP: os e-mails não são enviados e ficam no histórico para reenviar.', d.emailError),
+    row('WhatsApp Business (envio)', d.whatsapp, 'Mensagens enviadas pela Cloud API.', 'Sem credenciais: as mensagens não são enviadas e ficam no histórico para reenviar.'),
     row('WhatsApp (receção / webhook)', d.whatsappWebhook, 'A receber mensagens dos clientes.', 'Defina WHATSAPP_VERIFY_TOKEN e WHATSAPP_APP_SECRET.'),
     row('Modelo de aviso aprovado', d.whatsappTemplate, 'Avisos fora da janela de 24h usam o modelo aprovado.', 'Sem modelo: avisos só chegam a quem escreveu nas últimas 24h.'),
-    row('E-mail (SMTP)', d.email, 'E-mails enviados.', 'Sem SMTP: os e-mails ficam registados mas não são enviados.'),
     row('Assistente IA', d.assistant, `Responde automaticamente (${esc(d.assistantModel)}).`, 'Sem ANTHROPIC_API_KEY: as conversas vão directamente para a equipa.')
   ].join('');
 }
@@ -171,23 +176,61 @@ async function renderIntegrations() {
 async function renderNotificationLogs() {
   const list = document.getElementById('adminNotifLogList');
   if (!list) return;
-  const res = await api.admin.notifications(40);
-  if (!res.ok) return;
+  const filter = state.notifFilter;
+  const res = await api.admin.notifications(100, filter || undefined);
+  if (!res.ok || filter !== state.notifFilter) return;
   const items = res.data.data;
+  setFailedCount(res.data.failed);
   if (!items.length) {
-    list.innerHTML = '<li class="admin-empty-note">Ainda não foram enviadas notificações.</li>';
+    list.innerHTML = `<li class="admin-empty-note">${filter ? 'Nenhuma notificação neste estado.' : 'Ainda não foram enviadas notificações.'}</li>`;
     return;
   }
   list.innerHTML = items.map(n => `
     <li class="admin-notif-log-item">
       <div class="notif-log-head">
         <strong>${esc(EVENT_LABEL[n.event] || n.event)}${n.orderNumber ? ` • ${esc(n.orderNumber)}` : ''}</strong>
-        <span class="notif-log-status notif-${n.status.toLowerCase()}">${n.channel === 'EMAIL' ? 'E-mail' : 'WhatsApp'} • ${n.status === 'SIMULATED' ? 'simulado' : n.status === 'SENT' ? 'enviado' : 'falhou'}</span>
+        <span class="notif-log-status notif-${n.status.toLowerCase()}">${n.channel === 'EMAIL' ? 'E-mail' : 'WhatsApp'} • ${NOTIF_STATUS_LABEL[n.status] || esc(n.status)}</span>
       </div>
       <span class="table-sub-detail">${esc(n.recipient)} • ${when(n.createdAt)}</span>
       <p class="notif-log-preview">${esc(n.body.split('\n')[0])}</p>
       ${n.error ? `<span class="table-sub-detail notif-error">${esc(n.error)}</span>` : ''}
+      ${n.canResend ? `<button type="button" class="admin-filter-pill notif-resend" data-resend="${esc(n.id)}">Reenviar</button>` : ''}
     </li>`).join('');
+}
+
+function setFailedCount(n = 0) {
+  const count = document.getElementById('notifFailedCount');
+  if (count) count.textContent = n ? ` (${n})` : '';
+  const badge = document.getElementById('adminNotificationsBadge');
+  if (badge) {
+    badge.textContent = n;
+    badge.hidden = !n;
+  }
+}
+
+function showFeedback(id, text, type = '') {
+  const fb = document.getElementById(id);
+  if (!fb) return;
+  fb.textContent = text;
+  fb.className = `proof-upload-feedback ${type}`;
+}
+
+// Resume o resultado por canal: "E-mail: enviado • WhatsApp: falhou"
+const channelSummary = (items) => items
+  .map(n => `${n.channel === 'EMAIL' ? 'E-mail' : 'WhatsApp'}: ${NOTIF_STATUS_LABEL[n.status] || n.status}`)
+  .join(' • ');
+
+async function resend(btn) {
+  btn.disabled = true;
+  const res = await api.admin.resendNotification(btn.dataset.resend);
+  if (!res.ok) {
+    btn.disabled = false;
+    showFeedback('notifLogFeedback', res.message, 'error');
+    return;
+  }
+  const n = res.data.data;
+  showFeedback('notifLogFeedback', `${channelSummary([n])}${n.error ? ` — ${n.error}` : ''}`, n.status === 'FAILED' ? 'error' : 'success');
+  renderNotificationLogs();
 }
 
 export function fillNotificationOrders() {
@@ -212,14 +255,33 @@ function bindNotifications() {
     btn.disabled = true;
     const res = await api.admin.sendNotification({ orderNumber, message });
     btn.disabled = false;
-    fb.textContent = res.ok ? 'Mensagem enviada (veja o estado no histórico).' : res.message;
-    fb.className = `proof-upload-feedback ${res.ok ? 'success' : 'error'}`;
+    if (res.ok) {
+      const sent = res.data.data;
+      showFeedback('notifFeedback', channelSummary(sent), sent.some(n => n.status === 'FAILED') ? 'error' : 'success');
+    } else {
+      showFeedback('notifFeedback', res.message, 'error');
+    }
     if (res.ok) {
       document.getElementById('notifMessage').value = '';
       renderNotificationLogs();
     }
   });
   window.addEventListener('tradex:orders-changed', fillNotificationOrders);
+
+  document.getElementById('adminNotifLogList')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-resend]');
+    if (btn) resend(btn);
+  });
+  const filters = document.getElementById('adminNotifFilters');
+  filters?.addEventListener('click', (e) => {
+    const pill = e.target.closest('[data-status]');
+    if (!pill) return;
+    filters.querySelectorAll('[data-status]').forEach(b => b.classList.toggle('active', b === pill));
+    state.notifFilter = pill.dataset.status;
+    showFeedback('notifLogFeedback', '');
+    renderNotificationLogs();
+  });
+  document.getElementById('btnRefreshNotifications')?.addEventListener('click', renderNotificationLogs);
 }
 
 // ---------------- Ciclo de vida ----------------

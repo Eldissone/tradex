@@ -34,22 +34,24 @@ const schema = z.object({
   // Endereço público da loja (links em e-mails e mensagens)
   PUBLIC_SITE_URL: z.string().url().optional(),
 
-  // WhatsApp Business Cloud API (vazio = envio simulado / webhook desligado)
+  // WhatsApp Business Cloud API (vazio = não envia / webhook desligado)
   WHATSAPP_ACCESS_TOKEN: z.string().optional().transform(v => v || undefined),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional().transform(v => v || undefined),
   WHATSAPP_VERIFY_TOKEN: z.string().optional().transform(v => v || undefined),
   WHATSAPP_APP_SECRET: z.string().optional().transform(v => v || undefined),
-  WHATSAPP_GRAPH_VERSION: z.string().default('v21.0'),
-  // Modelo aprovado pela Meta para avisos fora da janela de 24h (parâmetros: nome, encomenda, mensagem)
+  WHATSAPP_GRAPH_VERSION: z.string().optional().transform(v => v || 'v21.0'),
+  // Modelo aprovado pela Meta para avisos fora da janela de 24h (parâmetros: nome, referência, mensagem)
   WHATSAPP_TEMPLATE_ORDER_UPDATE: z.string().optional().transform(v => v || undefined),
-  WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('pt_PT'),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().optional().transform(v => v || 'pt_PT'),
 
-  // E-mail (SMTP). Vazio = envio simulado
+  // E-mail (SMTP). Vazio = não envia
   SMTP_HOST: z.string().optional().transform(v => v || undefined),
-  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_PORT: z.preprocess(v => v || undefined, z.coerce.number().int().positive().default(587)),
   SMTP_USER: z.string().optional().transform(v => v || undefined),
   SMTP_PASS: z.string().optional().transform(v => v || undefined),
-  MAIL_FROM: z.string().default('TradeX Global <no-reply@tradex.ao>'),
+  MAIL_FROM: z.string().optional().transform(v => v || 'TradeX Global <no-reply@tradex.ao>'),
+  // Para onde vão as respostas dos clientes (vazio = o remetente)
+  MAIL_REPLY_TO: z.string().optional().transform(v => v || undefined),
 
   // Assistente IA no WhatsApp (a chave é lida pelo SDK a partir de ANTHROPIC_API_KEY)
   ANTHROPIC_API_KEY: z.string().optional().transform(v => v || undefined),

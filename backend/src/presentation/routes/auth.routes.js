@@ -11,7 +11,7 @@ import {
 } from '../../infrastructure/auth/auth.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { env } from '../../config/env.js';
-import { sendPasswordResetEmail } from '../../infrastructure/notifications/index.js';
+import { sendPasswordResetEmail, notifyAccountCreated, notifyPasswordChanged, dispatch } from '../../infrastructure/notifications/index.js';
 import { emailConfigured } from '../../infrastructure/notifications/email.js';
 import { serializeUser } from '../serializers.js';
 import { logSecurityEvent } from '../middlewares/audit.js';
@@ -77,6 +77,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
       data: { customerId: user.customer.id }
     });
 
+    await dispatch(notifyAccountCreated({ email: user.email, firstName: data.firstName, phone: data.phone }));
     return res.status(201).json(sessionResponse(user));
   } catch (err) {
     console.error('[TradeX Auth] Erro ao registar utilizador:', err.message);
@@ -170,6 +171,7 @@ authRouter.patch('/me', requireAuth, async (req, res) => {
     include: { customer: true }
   });
 
+  if (data.newPassword) await dispatch(notifyPasswordChanged(user.email));
   return res.json({ ok: true, user: serializeUser(user), ...(data.newPassword ? { token: signAccessToken(user) } : {}) });
 });
 
@@ -189,7 +191,7 @@ authRouter.post('/recover-password', recoveryLimiter, async (req, res) => {
     const link = `${siteBase}/redefinir-password?token=${token}`;
     await sendPasswordResetEmail(email, link);
     // Sem SMTP configurado (desenvolvimento), o link aparece no log do servidor
-    if (!emailConfigured() && process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' && !(await emailConfigured())) {
       console.info(`[TradeX] Link de recuperação para ${email}: ${link}`);
     }
   }
@@ -213,6 +215,8 @@ authRouter.post('/reset-password', authLimiter, async (req, res) => {
     prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await hashPassword(password), passwordChangedAt: new Date() } }),
     prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } })
   ]);
+  const account = await prisma.user.findUnique({ where: { id: record.userId }, select: { email: true } });
+  if (account) await dispatch(notifyPasswordChanged(account.email));
 
   return res.json({ ok: true, message: 'Palavra-passe redefinida com sucesso. Já pode iniciar sessão.' });
 });

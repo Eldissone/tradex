@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../infrastructure/database/prisma.js';
 import { createOrder, OrderError } from '../../application/orders.js';
 import { recordOrderPlaced } from '../../application/analytics.js';
-import { notifyOrderEvent } from '../../infrastructure/notifications/index.js';
+import { notifyOrderEvent, dispatch } from '../../infrastructure/notifications/index.js';
 import { optionalAuth, requireAuth, requireStaff, requireAdmin, isStaff } from '../middlewares/auth.js';
 import { serializeOrder, ORDER_INCLUDE, ORDER_STATUS_LABELS } from '../serializers.js';
 
@@ -58,7 +58,7 @@ ordersRouter.post('/', orderCreateLimiter, optionalAuth, async (req, res) => {
   const input = createOrderSchema.parse(req.body);
   try {
     const order = await createOrder(input, { customer: req.user?.customer || null, channel: 'WEB' });
-    notifyOrderEvent(order.id, 'order_created');
+    await dispatch(notifyOrderEvent(order.id, 'order_created'));
     if (!isStaff(req.user)) await recordOrderPlaced(input.analyticsId);
     return res.status(201).json({ ok: true, data: serializeOrder(order) });
   } catch (err) {
@@ -138,7 +138,7 @@ ordersRouter.patch('/:number/status', requireStaff, async (req, res) => {
 
   await prisma.$transaction(ops);
   if (notify) {
-    notifyOrderEvent(order.id, status === 'PAYMENT_CONFIRMED' ? 'payment_approved' : 'status_changed', { note });
+    await dispatch(notifyOrderEvent(order.id, status === 'PAYMENT_CONFIRMED' ? 'payment_approved' : 'status_changed', { note }));
   }
   const updated = await prisma.order.findUnique({ where: { id: order.id }, include: ORDER_INCLUDE });
   return res.json({ ok: true, data: serializeOrder(updated) });
@@ -191,6 +191,7 @@ ordersRouter.post('/:number/documents', requireStaff, docUpload.single('file'), 
   const doc = await prisma.orderDocument.create({
     data: { orderId: order.id, name, fileName, path: stored, mimeType: type.mime, size: req.file.size, uploadedById: req.user.id }
   });
+  await dispatch(notifyOrderEvent(order.id, 'document_added', { name }));
   return res.status(201).json({ ok: true, data: serializeDocument(doc) });
 });
 

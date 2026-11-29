@@ -63,13 +63,28 @@ A lista actualiza-se a cada 20 segundos. O assistente nunca altera nem cancela e
 
 ### 5. Notificações
 
-Os avisos automáticos saem quando a encomenda é registada, o comprovativo é recebido, o pagamento é validado ou rejeitado e o estado muda. Em **Notificações** vê:
+Os avisos automáticos saem por e-mail e WhatsApp:
 
-- o estado dos canais (WhatsApp, webhook, modelo de aviso, e-mail, assistente): *Activo* ou *Simulado*;
-- o histórico (enviado, falhou, simulado, com o erro);
+| Quando | Observações |
+|---|---|
+| Encomenda registada (loja ou WhatsApp) | Inclui total e dados bancários |
+| Comprovativo recebido, pagamento confirmado ou rejeitado | |
+| Mudança de estado (uma encomenda ou um lote) | Só se "Avisar o cliente" estiver marcado; num lote, só quem muda de estado, ou todos se houver nota |
+| Documento adicionado à encomenda | Um aviso por documento |
+| Pedido de produto: recebido, em pesquisa, disponibilizado, rejeitado | E-mail só se o cliente o indicou; a nota interna não é enviada |
+| Conta criada pelo cliente | WhatsApp só se indicou telefone |
+| Palavra-passe alterada ou recuperação de palavra-passe | Só e-mail, por segurança |
+
+Em **Notificações** vê:
+
+- o estado dos canais (e-mail, WhatsApp, webhook, modelo de aviso, assistente): *Activo* ou *Por configurar*; o e-mail mostra *Erro* se o servidor SMTP recusar a ligação;
+- o histórico (enviado ou não enviado, com o motivo), com filtros por estado; o número no menu conta as não enviadas;
+- **Reenviar** nas não enviadas (usa o mesmo destinatário e texto e actualiza o registo). Os e-mails de recuperação de palavra-passe não se reenviam: o cliente pede um novo link;
 - um formulário para enviar uma mensagem manual ao cliente de uma encomenda.
 
-*Simulado* significa que falta configurar as credenciais: a mensagem fica registada mas não sai. Ver [configuracao.md](configuracao.md).
+Enquanto um canal não estiver configurado, os seus avisos ficam como *não enviado*. Ao ligar o canal **não** são enviados sozinhos: use **Reenviar** nos que ainda fizerem sentido. Ver [configuracao.md](configuracao.md#ligar-o-envio-real).
+
+Erros frequentes: *Re-engagement message (código 131047)* — fora da janela de 24 h sem modelo configurado; *Template name does not exist* — nome ou idioma do modelo errado, ou ainda não aprovado; *Invalid login* — credenciais SMTP erradas; *Sem número de telefone válido* — corrigir o contacto com o cliente.
 
 ## Catálogo, fornecedores e conteúdos
 

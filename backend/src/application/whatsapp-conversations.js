@@ -68,7 +68,7 @@ export async function handleInboundMessage({ phone: rawPhone, profileName, waMes
   }
 
   // Sem assistente configurado: passa à equipa com uma resposta automática
-  if (!assistantEnabled() && !assistantClient) {
+  if (!assistantClient && !(await assistantEnabled())) {
     await prisma.conversation.update({
       where: { id: convo.id },
       data: { status: 'HUMAN', handoffReason: 'Assistente automático desligado', unreadForStaff: { increment: 1 } }
