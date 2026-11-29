@@ -9444,6 +9444,42 @@ footer {
   padding: 0 0.3rem;
 }
 
+.channel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.channel-field-note,
+.channel-intro {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.channel-field-note.notif-error {
+  color: #b91c1c;
+}
+
+.channel-intro code {
+  overflow-wrap: anywhere;
+}
+
+.channel-remove {
+  align-self: flex-start;
+}
+
+.admin-settings-form[hidden],
+.channel-remove[hidden],
+.channel-field-note[hidden] {
+  display: none;
+}
+
+#btnConfigureChannels {
+  margin-bottom: 0.75rem;
+}
+
 .admin-settings-actions {
   display: flex;
   align-items: center;

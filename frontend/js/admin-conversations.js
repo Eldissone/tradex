@@ -16,7 +16,8 @@ const EVENT_LABEL = {
 };
 
 const state = { filter: 'HUMAN', selectedId: null, list: [], notifFilter: '' };
-const NOTIF_STATUS_LABEL = { SENT: 'enviado', FAILED: 'não enviado' };
+// SIMULATED: só de uma API ainda não actualizada
+const NOTIF_STATUS_LABEL = { SENT: 'enviado', FAILED: 'não enviado', SIMULATED: 'não enviado' };
 // Estado de entrega nas conversas (SIMULATED só em mensagens antigas)
 const DELIVERY_LABEL = { SENT: 'enviado', DELIVERED: 'entregue', READ: 'lido', FAILED: 'não enviado', SIMULATED: 'não enviado' };
 let pollTimer = null;
@@ -167,9 +168,9 @@ async function renderIntegrations() {
   box.innerHTML = [
     row('E-mail (SMTP)', d.email, 'E-mails enviados.', 'Sem SMTP: os e-mails não são enviados e ficam no histórico para reenviar.', d.emailError),
     row('WhatsApp Business (envio)', d.whatsapp, 'Mensagens enviadas pela Cloud API.', 'Sem credenciais: as mensagens não são enviadas e ficam no histórico para reenviar.'),
-    row('WhatsApp (receção / webhook)', d.whatsappWebhook, 'A receber mensagens dos clientes.', 'Defina WHATSAPP_VERIFY_TOKEN e WHATSAPP_APP_SECRET.'),
+    row('WhatsApp (receção / webhook)', d.whatsappWebhook, 'A receber mensagens dos clientes.', 'Preencha o App Secret e o token de verificação em Configurações.'),
     row('Modelo de aviso aprovado', d.whatsappTemplate, 'Avisos fora da janela de 24h usam o modelo aprovado.', 'Sem modelo: avisos só chegam a quem escreveu nas últimas 24h.'),
-    row('Assistente IA', d.assistant, `Responde automaticamente (${esc(d.assistantModel)}).`, 'Sem ANTHROPIC_API_KEY: as conversas vão directamente para a equipa.')
+    row('Assistente IA', d.assistant, `Responde automaticamente (${esc(d.assistantModel)}).`, 'Sem chave da API: as conversas vão directamente para a equipa.')
   ].join('');
 }
 
@@ -282,6 +283,10 @@ function bindNotifications() {
     renderNotificationLogs();
   });
   document.getElementById('btnRefreshNotifications')?.addEventListener('click', renderNotificationLogs);
+  document.getElementById('btnConfigureChannels')?.addEventListener('click', () => {
+    document.querySelector('.admin-nav-item[data-tab="settings"]')?.click();
+  });
+  window.addEventListener('tradex:channels-changed', renderIntegrations);
 }
 
 // ---------------- Ciclo de vida ----------------

@@ -4,6 +4,15 @@ A API lê `backend/.env` ao arrancar e valida tudo com Zod ([backend/src/config/
 
 > **Linhas vazias:** para as variáveis de texto livre (tokens, SMTP, etc.), `VARIAVEL=` vazio equivale a "não definida". Mas `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `PUBLIC_SITE_URL`, `SEED_DEMO_CUSTOMER_EMAIL` e `SEED_DEMO_CUSTOMER_PASSWORD` são validadas (e-mail, URL, comprimento): se não as quiser usar, **apague a linha** em vez de a deixar vazia.
 
+## Canais de notificação: pelo backoffice
+
+E-mail, WhatsApp e a chave do assistente podem ser preenchidos em **Backoffice → Configurações → Canais de notificação** (só ADMIN), sem *deploy* nem reinício. As variáveis de ambiente descritas abaixo continuam a servir como valor por defeito: o que for guardado no backoffice tem prioridade.
+
+- Os valores ficam na base de dados (tabela `Setting`, chave `channels`). Palavras-passe e tokens são cifrados (AES-256-GCM) com uma chave derivada de `JWT_SECRET` e a API nunca os devolve.
+- Todas as instâncias que usem a mesma base têm de ter o **mesmo `JWT_SECRET`** para os ler; se o mudar, é preciso escrevê-los de novo.
+- Com um servidor SMTP guardado no backoffice, o utilizador e a palavra-passe das variáveis de ambiente não são usados. Mudar de servidor apaga a palavra-passe guardada.
+- **Enviar e-mail de teste para mim** confirma o canal de e-mail.
+
 ## Obrigatórias
 
 | Variável | Descrição |
@@ -53,7 +62,7 @@ Sem credenciais nada é enviado: cada aviso fica no histórico como **não envia
 | `WHATSAPP_TEMPLATE_ORDER_UPDATE` | — | Nome do modelo aprovado pela Meta para avisos fora da janela de 24 h. Ver [Modelo de aviso](#modelo-de-aviso-fora-da-janela-de-24-h). Sem modelo, os avisos só chegam a quem escreveu nas últimas 24 h. |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | `pt_PT` | Idioma do modelo. |
 
-**Configurar o webhook na Meta:** URL de chamada `https://<domínio da API>/api/v1/webhooks/whatsapp`, token de verificação igual a `WHATSAPP_VERIFY_TOKEN`, e subscrever o campo `messages`. É o webhook que traz os recibos de entrega: sem ele, uma mensagem recusada depois de aceite pela Meta fica marcada como *enviada*.
+**Configurar o webhook na Meta:** URL de chamada `https://<domínio da API>/api/v1/webhooks/whatsapp`, token de verificação igual ao definido (`WHATSAPP_VERIFY_TOKEN`), e subscrever o campo `messages`. É o webhook que traz os recibos de entrega: sem ele, uma mensagem recusada depois de aceite pela Meta fica marcada como *enviada*.
 
 ### O que fazer do lado da Meta
 
@@ -104,11 +113,11 @@ Exemplo (Gmail / Google Workspace): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
 
 ## Ligar o envio real
 
-1. Preencher `SMTP_*`, `MAIL_FROM`, `WHATSAPP_*` e `PUBLIC_SITE_URL`. Na Vercel: projecto da **API** → *Settings → Environment Variables*; depois é preciso um novo *deploy*. Localmente: `backend/.env` e reiniciar a API.
+1. Preencher os campos em **Configurações → Canais de notificação** (ou as variáveis `SMTP_*`, `MAIL_FROM` e `WHATSAPP_*`). Definir também `PUBLIC_SITE_URL` no ambiente da API (na Vercel exige novo *deploy*).
 2. No backoffice, em **Notificações**, os canais devem aparecer como *Activo*. No e-mail, a API testa a ligação e as credenciais ao abrir o painel: *Erro* mostra a resposta do servidor SMTP.
 3. Enviar uma mensagem manual para uma encomenda de teste com o seu próprio e-mail e telefone.
 
-Não é preciso alterar código nem a base de dados. O e-mail e o WhatsApp activam-se de forma independente.
+Não é preciso alterar código nem aplicar migrações. O e-mail e o WhatsApp activam-se de forma independente.
 
 **Ambiente serverless (Vercel):** a API espera pelo envio antes de responder (a função é suspensa depois da resposta), por isso pedidos como criar uma encomenda demoram mais alguns segundos com os canais activos. Um servidor SMTP parado é abandonado ao fim de 10–15 s. Mudar o estado de um lote com muitas encomendas envia-as em grupos de 5; confirme que a duração máxima da função (*Settings → Functions*) chega para o maior lote.
 

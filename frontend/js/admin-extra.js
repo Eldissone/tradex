@@ -3,6 +3,7 @@
 // configurações e gráfico de vendas por categoria.
 import { iconBtn } from './icons.js';
 import { api } from './api.js';
+import { renderChannelSettings, bindChannelSettings } from './admin-channels.js';
 import { authStore } from './auth.js';
 import { cartStore } from './cart.js';
 
@@ -740,6 +741,7 @@ export function initAdminExtras() {
   bindShipments();
   bindFinance();
   bindSettings();
+  bindChannelSettings();
   document.getElementById('conversionPeriod')?.addEventListener('change', renderConversion);
   document.getElementById('btnRefreshAnalytics')?.addEventListener('click', () => {
     renderCategoryChart();
@@ -756,5 +758,5 @@ export function refreshAdminExtras() {
   loadSuppliers();
   loadShipments();
   renderFinanceSummary();
-  renderSettings();
+  renderSettings().then(renderChannelSettings);
 }

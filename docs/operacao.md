@@ -96,6 +96,7 @@ Erros frequentes: *Re-engagement message (código 131047)* — fora da janela de
 
 Em **Configurações**:
 
+- **Canais de notificação:** servidor de e-mail, credenciais do WhatsApp e chave do assistente, com envio de um e-mail de teste. Ver [configuracao.md](configuracao.md#canais-de-notificação-pelo-backoffice).
 - **Envio e entrega:** prazo mínimo e máximo, % de frete por modalidade, taxas de entrega em Luanda e interprovincial, % de seguro de carga. O checkout passa a usar os novos valores de imediato; encomendas já criadas mantêm os seus.
 - **Dados bancários:** titular e contas mostrados ao cliente no checkout e nas mensagens.
 
