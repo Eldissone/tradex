@@ -9,6 +9,8 @@ import { adminRouter } from './admin.routes.js';
 import { customersRouter } from './customers.routes.js';
 import { productRequestsRouter } from './product-requests.routes.js';
 import { whatsappRouter } from './whatsapp.routes.js';
+import { analyticsRouter } from './analytics.routes.js';
+import { cronRouter } from './cron.routes.js';
 import { getSetting } from '../../infrastructure/settings.js';
 
 export const apiRouter = Router();
@@ -23,6 +25,8 @@ apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/tracking', trackingRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/webhooks/whatsapp', whatsappRouter);
+apiRouter.use('/analytics', analyticsRouter);
+apiRouter.use('/cron', cronRouter);
 
 // Conteúdos públicos (banners, destaques, FAQ) — null se ainda não houver versão guardada
 apiRouter.get('/config/cms', async (_req, res) => {

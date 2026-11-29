@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../infrastructure/database/prisma.js';
 import { createOrder, OrderError } from '../../application/orders.js';
+import { recordOrderPlaced } from '../../application/analytics.js';
 import { notifyOrderEvent } from '../../infrastructure/notifications/index.js';
 import { optionalAuth, requireAuth, requireStaff, requireAdmin, isStaff } from '../middlewares/auth.js';
 import { serializeOrder, ORDER_INCLUDE, ORDER_STATUS_LABELS } from '../serializers.js';
@@ -41,7 +42,9 @@ const createOrderSchema = z.object({
   address: addressSchema.optional().nullable(),
   shippingMode: z.enum(['sea_lcl', 'air_exp']).default('sea_lcl'),
   deliveryMethod: z.enum(['pickup', 'delivery_luanda', 'delivery_interprovincial']).default('pickup'),
-  paymentMethod: z.string().default('bank_transfer')
+  paymentMethod: z.string().default('bank_transfer'),
+  // Só vem preenchido se o visitante aceitou o rastreio; um valor inválido nunca impede a compra
+  analyticsId: z.uuid().optional().catch(undefined)
 });
 
 function canSeeOrder(user, order) {
@@ -56,6 +59,7 @@ ordersRouter.post('/', orderCreateLimiter, optionalAuth, async (req, res) => {
   try {
     const order = await createOrder(input, { customer: req.user?.customer || null, channel: 'WEB' });
     notifyOrderEvent(order.id, 'order_created');
+    if (!isStaff(req.user)) await recordOrderPlaced(input.analyticsId);
     return res.status(201).json({ ok: true, data: serializeOrder(order) });
   } catch (err) {
     if (err instanceof OrderError) return res.status(err.status).json({ ok: false, message: err.message });

@@ -3,7 +3,7 @@ import { resolve } from 'path';
 
 // URLs amigáveis: /catalogo em vez de /catalogo.html (dev e preview).
 // Em produção, o servidor web deve fazer o mesmo (ver docs/operacao.md).
-const PAGES = ['catalogo', 'produto', 'rastreio', 'checkout', 'cliente', 'admin', 'redefinir-password'];
+const PAGES = ['catalogo', 'produto', 'rastreio', 'checkout', 'cliente', 'admin', 'redefinir-password', 'privacidade'];
 function cleanUrls() {
   const middleware = (req, res, next) => {
     const [path, query = ''] = (req.url || '').split('?');
@@ -74,6 +74,7 @@ export default defineConfig({
         cliente: resolve(__dirname, 'cliente.html'),
         admin: resolve(__dirname, 'admin.html'),
         redefinirPassword: resolve(__dirname, 'redefinir-password.html'),
+        privacidade: resolve(__dirname, 'privacidade.html'),
       },
     },
   },

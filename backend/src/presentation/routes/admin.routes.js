@@ -13,6 +13,8 @@ import { sendStaffReply } from '../../application/whatsapp-conversations.js';
 import { notifyOrderEvent } from '../../infrastructure/notifications/index.js';
 
 import { ORDER_STATUS_LABELS } from '../serializers.js';
+import { visitSummary, cartReport } from '../../application/analytics.js';
+import { logDataAccess } from '../middlewares/audit.js';
 import { MAX_IMAGE_BYTES, detectImageType, savePublicImage } from '../../infrastructure/storage/public-uploads.js';
 
 export const adminRouter = Router();
@@ -483,6 +485,21 @@ adminRouter.get('/analytics/customers', async (req, res) => {
       abandonedCartHours: ABANDONED_CART_HOURS
     }
   });
+});
+
+// ---- Visitas e carrinhos ----
+const periodDays = (value) => Math.min(90, Math.max(1, parseInt(value, 10) || 30));
+
+// Só totais, sem dados pessoais
+adminRouter.get('/analytics/visits', async (req, res) => {
+  return res.json({ ok: true, data: await visitSummary(periodDays(req.query.days)) });
+});
+
+// Quem pôs o quê no carrinho: dados pessoais, só ADMIN e com registo da consulta
+adminRouter.get('/analytics/carts', requireAdmin, async (req, res) => {
+  const data = await cartReport(periodDays(req.query.days), ABANDONED_CART_HOURS);
+  logDataAccess(req, 'analytics.carts.view');
+  return res.json({ ok: true, data });
 });
 
 // ---- Resumo financeiro por período ----

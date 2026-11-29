@@ -40,6 +40,13 @@
             <span>Visão Geral & Métricas</span>
           </button>
 
+          <button type="button" class="admin-nav-item" data-tab="traffic">
+            <svg class="admin-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span>Visitas & Carrinhos</span>
+          </button>
+
           <button type="button" class="admin-nav-item" data-tab="orders">
             <svg class="admin-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -258,6 +265,75 @@
                 <!-- Injetado dinamicamente via admin.js -->
               </ul>
             </div>
+          </div>
+        </section>
+
+        <!-- Visitas e carrinhos -->
+        <section class="admin-tab-panel" id="adminPanelTraffic">
+          <div class="admin-panel-head">
+            <div>
+              <h1 class="admin-panel-title">Visitas & Carrinhos</h1>
+              <p class="admin-panel-subtitle">Os acessos às páginas contam todos os visitantes, de forma anónima. A lista inclui carrinhos de contas e de quem aceitou.</p>
+            </div>
+            <div class="admin-head-actions">
+              <select id="trafficPeriod" class="checkout-select admin-inline-select" aria-label="Período">
+                <option value="7">Últimos 7 dias</option>
+                <option value="30" selected>Últimos 30 dias</option>
+                <option value="90">Últimos 90 dias</option>
+              </select>
+              <button type="button" class="btn-dark" id="btnRefreshTraffic">Atualizar Dados</button>
+            </div>
+          </div>
+
+          <div class="admin-kpi-grid">
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-title">Acessos no Período</span>
+              <strong class="admin-kpi-value" id="kpiAccessTotal">—</strong>
+              <span class="admin-kpi-hint">Páginas vistas</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-title">Acessos Hoje</span>
+              <strong class="admin-kpi-value" id="kpiAccessToday">—</strong>
+              <span class="admin-kpi-hint info">Desde a meia-noite (Luanda)</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-title">Média por Dia</span>
+              <strong class="admin-kpi-value" id="kpiAccessAverage">—</strong>
+              <span class="admin-kpi-hint">No período escolhido</span>
+            </div>
+          </div>
+
+          <div class="traffic-grid">
+            <div class="admin-card-box">
+              <h3 class="admin-box-title">Páginas mais vistas</h3>
+              <ul class="traffic-list" id="trafficPages"></ul>
+            </div>
+            <div class="admin-card-box">
+              <h3 class="admin-box-title">Produtos mais vistos</h3>
+              <ul class="traffic-list" id="trafficProducts"></ul>
+            </div>
+            <div class="admin-card-box">
+              <h3 class="admin-box-title">Mais deixados no carrinho</h3>
+              <ul class="traffic-list" id="trafficAbandoned"></ul>
+            </div>
+          </div>
+
+          <div class="admin-box-head-row">
+            <h3 class="admin-box-title">Quem pôs o quê no carrinho</h3>
+            <select id="trafficStatus" class="checkout-select admin-inline-select" aria-label="Estado do carrinho">
+              <option value="">Todos os estados</option>
+              <option value="abandoned">Abandonados</option>
+              <option value="active">Activos</option>
+              <option value="completed">Concluídos</option>
+            </select>
+          </div>
+          <div class="admin-table-card">
+            <table class="admin-table">
+              <thead>
+                <tr><th>Cliente</th><th>Produtos</th><th>Valor</th><th>Estado</th><th>Última alteração</th></tr>
+              </thead>
+              <tbody id="trafficCartsBody"></tbody>
+            </table>
           </div>
         </section>
 

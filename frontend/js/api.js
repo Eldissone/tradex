@@ -5,6 +5,8 @@ const API_CONFIG = {
   timeoutMs: 10000
 };
 
+export const apiBaseUrl = API_CONFIG.baseUrl;
+
 const TOKEN_STORAGE_KEY = 'tradex_auth_token_v1';
 
 // Pedido que devolve um ficheiro (Blob) em vez de JSON
@@ -144,7 +146,12 @@ export const api = {
   },
 
   orders: {
-    create: (payload) => request('/orders', { method: 'POST', body: payload }),
+    create: (payload) => {
+      // Só existe se o visitante aceitou as estatísticas (ver analytics.js)
+      let analyticsId;
+      try { analyticsId = localStorage.getItem('tradex_visitor_v1') || undefined; } catch {}
+      return request('/orders', { method: 'POST', body: { ...payload, analyticsId } });
+    },
     list: (params) => request(`/orders${qs(params)}`),
     getByNumber: (number) => request(`/orders/${encodeURIComponent(number)}`),
     updateStatus: (number, { status, note, responsible, notify = true }) =>
@@ -218,6 +225,8 @@ export const api = {
     deleteUser: (id) => request(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     updateUser: (id, data) => request(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: data }),
     customerAnalytics: (days) => request(`/admin/analytics/customers${qs({ days })}`),
+    visitAnalytics: (days) => request(`/admin/analytics/visits${qs({ days })}`),
+    cartAnalytics: (days) => request(`/admin/analytics/carts${qs({ days })}`),
     financeSummary: (from, to) => request(`/admin/finance/summary${qs({ from, to })}`),
     createShipment: (data) => request('/admin/shipments', { method: 'POST', body: data }),
     deleteShipment: (code) => request(`/admin/shipments/${encodeURIComponent(code)}`, { method: 'DELETE' }),

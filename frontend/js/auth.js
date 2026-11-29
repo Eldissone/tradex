@@ -66,6 +66,8 @@ export const authStore = {
     tokenStore.set(null);
     writeJson(AUTH_STORAGE_KEY, null);
     Object.values(CACHE_KEYS).forEach(k => writeJson(k, null));
+    // Computador partilhado: o que vier a seguir não fica ligado a esta conta
+    if (hadSession) { try { localStorage.removeItem('tradex_visitor_v1'); } catch {} }
     // O carrinho fica guardado na conta; neste browser volta a ficar vazio
     if (hadSession && !keepCart) cartStore.clearLocal();
   },

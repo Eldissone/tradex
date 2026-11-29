@@ -111,6 +111,7 @@ model Customer {
   orders    Order[]
   favorites String[]  @default([])
   cart      Cart?
+  analyticsSessions AnalyticsSession[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -442,4 +443,36 @@ model ProductRequest {
 
   @@index([status, createdAt])
   @@index([customerId])
+}
+
+// Estatísticas de utilização. Só há sessão para quem aceitou o rastreio; quem recusa
+// gera apenas eventos sem identificador. Não se guarda IP nem texto de formulários.
+model AnalyticsSession {
+  id            String           @id // UUID gerado no browser
+  customerId    String?
+  customer      Customer?        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  device        String
+  cart          Json             @default("[]") // [{ "id": produto, "quantity": n }]
+  cartUpdatedAt DateTime?
+  events        AnalyticsEvent[]
+  createdAt     DateTime         @default(now())
+  lastSeenAt    DateTime         @default(now())
+
+  @@index([lastSeenAt])
+  @@index([customerId])
+}
+
+model AnalyticsEvent {
+  id        String            @id @default(cuid())
+  sessionId String?
+  session   AnalyticsSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  type      String
+  page      String?
+  productId String?
+  quantity  Int?
+  createdAt DateTime          @default(now())
+
+  @@index([type, createdAt])
+  @@index([createdAt])
+  @@index([sessionId])
 }

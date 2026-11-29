@@ -3,8 +3,8 @@
 
 const CART_STORAGE_KEY = 'tradex_cart_items_v1';
 
-function emitChange(source) {
-  window.dispatchEvent(new CustomEvent('tradex:cart-changed', { detail: { source } }));
+function emitChange(source, reason) {
+  window.dispatchEvent(new CustomEvent('tradex:cart-changed', { detail: { source, reason } }));
 }
 
 // Quantidade mínima de encomenda (MOQ): lê o primeiro número do texto ("10", "1 Palete (30 painéis)")
@@ -67,7 +67,7 @@ export const cartStore = {
     try {
       localStorage.removeItem(CART_STORAGE_KEY);
     } catch {}
-    emitChange('user');
+    emitChange('user', 'order');
   },
 
   // Ao terminar sessão: limpa só a cópia local

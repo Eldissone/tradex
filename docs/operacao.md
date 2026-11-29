@@ -162,3 +162,12 @@ Plano e histórico em `docs/plano-responsivo.md`. Convenções em `frontend/css/
 - **Tabelas do backoffice:** dentro de `.admin-table-card` (scroll horizontal) com `min-width: 640px` em ecrãs pequenos. Cabeçalhos com `white-space: nowrap`; não usar `overflow-wrap: anywhere` em `th/td`.
 - **Menu da loja:** `frontend/js/nav.js` (`setupBurger`); **gaveta do admin:** `setupAdminNavigation` em `frontend/js/admin.js`.
 - **Teste:** abrir cada página em 360, 414, 768, 820 e 1024 px e confirmar que não há scroll horizontal; confirmar o admin com sessão iniciada (tabelas com dados, modais).
+
+## Estatísticas de visitas e carrinhos
+
+- Cada base de dados precisa das tabelas da migração `20261129100000_analytics` (o build da Vercel não aplica migrações). A base no Supabase não tem histórico de migrações, por isso não usar `migrate deploy` nela; em `backend/`: `npx prisma db execute --file prisma/migrations/20261129100000_analytics/migration.sql --schema prisma/schema.prisma`. Já aplicado em 2026-11-29 à base do `.env` local.
+- Segurança no Supabase: o RLS está activo em todas as tabelas, sem políticas (migração `20261129110000_enable_rls`, aplicada em 2026-11-29), para bloquear o papel público da Data API. A API tem de se ligar como dono das tabelas (`postgres`). Cada tabela nova precisa de `ALTER TABLE "Nome" ENABLE ROW LEVEL SECURITY;` na respectiva migração.
+- Na Vercel, definir `CRON_SECRET`. A limpeza diária (`/api/v1/cron/retention`, agendada em `backend/vercel.json`) não corre sem ele. Num servidor permanente a limpeza já corre no arranque e a cada 24h.
+- Prazos: ligação a um visitante 90 dias; eventos anónimos 13 meses; auditoria 12 meses.
+- A lista com nomes (backoffice, "Visitas & Carrinhos") é só para ADMIN e cada consulta fica em `AuditLog` (`analytics.carts.view`).
+- O texto de `frontend/privacidade.html` é um rascunho a rever por um jurista. Se mudar o que é recolhido ou os prazos, actualizar o texto.

@@ -2,6 +2,7 @@ import { esc } from './esc.js';
 import { PRODUCTS_DATA, loadProducts } from './product-store.js';
 import { cartStore, renderCartList, getMoq } from './cart.js';
 import { api } from './api.js';
+import { trackProductView } from './analytics.js';
 
 let currentProduct = null;
 let currentQuantity = 1;
@@ -40,6 +41,7 @@ function initProductPage() {
     if (!found) return false;
     currentProduct = found;
     renderAll(found);
+    trackProductView(found.id);
     return true;
   };
 

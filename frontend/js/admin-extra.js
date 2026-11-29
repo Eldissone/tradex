@@ -81,6 +81,90 @@ async function renderConversion() {
 }
 
 // =====================================================================
+// Visitas e carrinhos (carregado só ao abrir o separador: a consulta de nomes fica registada)
+// =====================================================================
+const PAGE_LABELS = {
+  inicio: 'Início', catalogo: 'Catálogo', produto: 'Produto', rastreio: 'Rastreio', checkout: 'Checkout',
+  cliente: 'Área do cliente', privacidade: 'Privacidade', 'redefinir-password': 'Redefinir palavra-passe'
+};
+const CART_STATUS = {
+  abandoned: ['Abandonado', 'status-badge-pending'],
+  active: ['Activo', 'status-badge-transit'],
+  completed: ['Concluído', 'status-badge-delivered']
+};
+let trafficCarts = [];
+
+const rankList = (id, rows, empty) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = rows.length
+    ? rows.map(([label, value]) => `<li><span>${esc(label)}</span><strong>${esc(value)}</strong></li>`).join('')
+    : `<li class="admin-empty-note">${esc(empty)}</li>`;
+};
+
+const cartsMessage = (message) => {
+  const body = document.getElementById('trafficCartsBody');
+  if (body) body.innerHTML = `<tr><td colspan="5" class="table-empty-message">${esc(message)}</td></tr>`;
+};
+
+function renderCartRows() {
+  const body = document.getElementById('trafficCartsBody');
+  if (!body) return;
+  const status = document.getElementById('trafficStatus')?.value;
+  const rows = trafficCarts.filter(c => !status || c.status === status);
+  if (!rows.length) return cartsMessage('Sem carrinhos neste período.');
+  body.innerHTML = rows.map(c => {
+    const [label, badge] = CART_STATUS[c.status];
+    return `
+      <tr>
+        <td><strong>${esc(c.name)}</strong>${[c.email, c.phone].filter(Boolean).map(v => `<br><small>${esc(v)}</small>`).join('')}</td>
+        <td>${c.items.map(i => `${esc(i.quantity)} × ${esc(i.title)}`).join('<br>')}</td>
+        <td>${fmt(c.totalAoa)}</td>
+        <td><span class="traffic-badge ${badge}">${label}</span>${c.orderNumber ? `<br><small>${esc(c.orderNumber)}</small>` : ''}</td>
+        <td>${fmtDate(c.updatedAt, true)}</td>
+      </tr>`;
+  }).join('');
+}
+
+async function renderTraffic() {
+  if (!document.getElementById('adminPanelTraffic')) return;
+  const days = document.getElementById('trafficPeriod')?.value || 30;
+
+  const visits = await api.admin.visitAnalytics(days);
+  const access = visits.ok ? visits.data.data.access : null;
+  for (const [id, key] of [['kpiAccessTotal', 'total'], ['kpiAccessToday', 'today'], ['kpiAccessAverage', 'dailyAverage']]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = access ? access[key].toLocaleString('pt-AO') : '—';
+  }
+  if (!visits.ok) {
+    rankList('trafficPages', [], visits.message);
+    rankList('trafficProducts', [], visits.message);
+  } else {
+    const d = visits.data.data;
+    rankList('trafficPages', d.pages.map(p => [PAGE_LABELS[p.page] || p.page, p.views]), 'Sem visitas registadas.');
+    rankList('trafficProducts', d.topProducts.map(p => [p.title, p.views]), 'Sem produtos vistos.');
+  }
+
+  trafficCarts = [];
+  if (!isAdmin()) {
+    rankList('trafficAbandoned', [], 'Visível apenas a administradores.');
+    return cartsMessage('A lista com nomes é visível apenas a administradores.');
+  }
+  const carts = await api.admin.cartAnalytics(days);
+  if (!carts.ok) return cartsMessage(carts.message);
+  trafficCarts = carts.data.data.carts;
+  rankList('trafficAbandoned', carts.data.data.topAbandoned.map(p => [p.title, `${p.carts} carr. / ${p.quantity} un.`]), 'Sem carrinhos abandonados.');
+  renderCartRows();
+}
+
+function bindTraffic() {
+  document.querySelector('.admin-nav-item[data-tab="traffic"]')?.addEventListener('click', renderTraffic);
+  document.getElementById('btnRefreshTraffic')?.addEventListener('click', renderTraffic);
+  document.getElementById('trafficPeriod')?.addEventListener('change', renderTraffic);
+  document.getElementById('trafficStatus')?.addEventListener('change', renderCartRows);
+}
+
+// =====================================================================
 // Utilizadores
 // =====================================================================
 const usersView = { segment: 'all', search: '' };
@@ -650,6 +734,7 @@ let bound = false;
 export function initAdminExtras() {
   if (bound) return;
   bound = true;
+  bindTraffic();
   bindUsers();
   bindSuppliers();
   bindShipments();

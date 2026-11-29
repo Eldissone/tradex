@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/database/prisma.js';
+import { purgeAnalytics } from '../../application/analytics.js';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const SECURITY_STATUSES = new Set([401, 403, 429]);
@@ -78,7 +79,26 @@ export function logSecurityEvent(req, action, extra = {}) {
   }).catch(err => console.error('[Auditoria] Falha ao registar:', err.message));
 }
 
-// Retenção: auditoria 12 meses; tokens de recuperação expirados há mais de 7 dias
+// Regista a consulta de dados pessoais (o auditTrail não regista leituras)
+export function logDataAccess(req, action) {
+  prisma.auditLog.create({
+    data: {
+      actorId: req.user?.id || null,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || null,
+      action,
+      method: req.method,
+      path: req.originalUrl.split('?')[0].slice(0, 300),
+      entity: 'analytics',
+      status: 200,
+      ip: req.ip || null,
+      userAgent: (req.get('user-agent') || '').slice(0, 200) || null
+    }
+  }).catch(err => console.error('[Auditoria] Falha ao registar:', err.message));
+}
+
+// Retenção: auditoria 12 meses; tokens de recuperação expirados há mais de 7 dias;
+// estatísticas conforme ANALYTICS_RETENTION. Devolve false se falhar.
 export async function runRetention() {
   const day = 86400000;
   try {
@@ -87,7 +107,10 @@ export async function runRetention() {
       prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * day) } } })
     ]);
     if (a.count || t.count) console.info(`[Retenção] auditoria: ${a.count}, tokens de recuperação: ${t.count}`);
+    await purgeAnalytics();
+    return true;
   } catch (err) {
     console.error('[Retenção] Falhou:', err.message);
+    return false;
   }
 }

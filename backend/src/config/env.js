@@ -56,6 +56,9 @@ const schema = z.object({
   ASSISTANT_MODEL: z.string().default('claude-opus-5-5'),
   ASSISTANT_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
 
+  // Segredo da limpeza agendada (Vercel Cron). Vazio = endpoint desligado
+  CRON_SECRET: z.string().optional().transform(v => v || undefined),
+
   // Webhook de pagamentos (vazio = desativado)
   PAYMENT_WEBHOOK_SECRET: z.string().optional().transform(v => v || undefined)
 });
