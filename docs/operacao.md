@@ -155,6 +155,10 @@ Depois reinicie a API. Nunca use `prisma migrate dev` nem `migrate reset` em pro
 As páginas usam URLs limpos (`/catalogo`, `/rastreio?codigo=…`, `/admin`). O Vite (`npm run dev` e `vite preview`) trata disto sozinho e redirecciona `/pagina.html` para `/pagina`. Em produção, o servidor web que serve o `frontend/dist` tem de fazer o mesmo. Exemplo em Nginx:
 
 ```nginx
+# O site abre no catálogo (a página inicial, index.html, fica em /inicio)
+location = / {
+    return 302 /catalogo$is_args$args;
+}
 location / {
     try_files $uri $uri.html $uri/ =404;
 }

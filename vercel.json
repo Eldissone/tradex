@@ -1,7 +1,11 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/", "destination": "/catalogo", "permanent": false }
+  ],
   "rewrites": [
+    { "source": "/inicio", "destination": "/inicio.html" },
     { "source": "/catalogo", "destination": "/catalogo.html" },
     { "source": "/produto", "destination": "/produto.html" },
     { "source": "/rastreio", "destination": "/rastreio.html" },

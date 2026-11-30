@@ -62,7 +62,7 @@ export const DEFAULT_CMS_DATA = {
       subtitle: 'Contentores com saídas regulares, controlo de qualidade e rastreamento digital.',
       badge: 'Rotas Semanais Marítimas',
       ctaText: 'Simular Frete',
-      ctaLink: '/#simulador',
+      ctaLink: '/inicio#simulador',
       location: 'Faixa Intermediária',
       active: true
     }

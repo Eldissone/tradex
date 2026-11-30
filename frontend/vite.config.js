@@ -3,11 +3,17 @@ import { resolve } from 'path';
 
 // URLs amigáveis: /catalogo em vez de /catalogo.html (dev e preview).
 // Em produção, o servidor web deve fazer o mesmo (ver docs/operacao.md).
-const PAGES = ['catalogo', 'produto', 'rastreio', 'checkout', 'cliente', 'admin', 'redefinir-password', 'privacidade'];
+const PAGES = ['inicio', 'catalogo', 'produto', 'rastreio', 'checkout', 'cliente', 'admin', 'redefinir-password', 'privacidade'];
 function cleanUrls() {
   const middleware = (req, res, next) => {
     const [path, query = ''] = (req.url || '').split('?');
     const suffix = query ? '?' + query : '';
+    // O site abre no catálogo; a página inicial (index.html) é servida em /inicio
+    if (path === '/') {
+      res.statusCode = 302;
+      res.setHeader('Location', '/catalogo' + suffix);
+      return res.end();
+    }
     const legacy = path.match(/^\/(.+)\.html$/);
     if (legacy && (legacy[1] === 'index' || PAGES.includes(legacy[1]))) {
       res.statusCode = 301;
@@ -15,13 +21,24 @@ function cleanUrls() {
       return res.end();
     }
     const clean = path.replace(/\/$/, '').slice(1);
-    if (PAGES.includes(clean)) req.url = '/' + clean + '.html' + suffix;
+    if (PAGES.includes(clean)) req.url = (clean === 'inicio' ? '/index' : '/' + clean) + '.html' + suffix;
     next();
   };
   return {
     name: 'clean-urls',
     configureServer(server) { server.middlewares.use(middleware); },
     configurePreviewServer(server) { server.middlewares.use(middleware); }
+  };
+}
+
+// No build, a index.html é publicada também como inicio.html, porque "/" passa a ser o catálogo
+function homeAlias() {
+  return {
+    name: 'home-alias',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      this.emitFile({ type: 'asset', fileName: 'inicio.html', source: bundle['index.html'].source });
+    }
   };
 }
 
@@ -58,7 +75,7 @@ function securityHeaders() {
 }
 
 export default defineConfig({
-  plugins: [cleanUrls(), securityHeaders()],
+  plugins: [cleanUrls(), homeAlias(), securityHeaders()],
   server: { 
     port: 5174,
     host: '0.0.0.0'

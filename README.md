@@ -71,8 +71,8 @@ O administrador é criado no arranque da API se ainda não existir. Alterar `ADM
 
 | Página | Para quê |
 |---|---|
-| `/` | Página inicial, destaques, simulador, FAQ |
-| `catalogo` | Catálogo com filtro por categoria (`?categoria=solar`) |
+| `catalogo` | Catálogo com filtro por categoria (`?categoria=solar`). É a página que abre em `/` |
+| `inicio` | Página inicial (`index.html`): destaques, simulador, FAQ |
 | `produto?id=…` | Detalhe do produto |
 | `checkout` | Finalizar compra (com conta ou como convidado) |
 | `rastreio` | Estado da encomenda (código + e-mail da compra, ou com sessão) |
