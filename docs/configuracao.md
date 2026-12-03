@@ -106,7 +106,7 @@ Sem `SMTP_HOST` nenhum e-mail sai: fica no histórico como não enviado, para re
 | `SMTP_HOST` | — | Servidor SMTP. |
 | `SMTP_PORT` | `587` | Porta (465 usa TLS directo). |
 | `SMTP_USER`, `SMTP_PASS` | — | Credenciais, se o servidor as exigir. |
-| `MAIL_FROM` | `TradeX Global <no-reply@tradex.ao>` | Remetente. Tem de ser um endereço que o servidor SMTP autorize. |
+| `MAIL_FROM` | `TradeX Global <geral@tradeximportacoes.com>` | Remetente. Tem de ser um endereço que o servidor SMTP autorize. |
 | `MAIL_REPLY_TO` | — | Endereço que recebe as respostas dos clientes, se não for o remetente. |
 
 Exemplo (Gmail / Google Workspace): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` com o endereço e `SMTP_PASS` com uma **palavra-passe de aplicação** (exige verificação em dois passos). Com domínio próprio, configure SPF, DKIM e DMARC no DNS para os e-mails não irem para o spam.

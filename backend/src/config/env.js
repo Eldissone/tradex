@@ -49,7 +49,7 @@ const schema = z.object({
   SMTP_PORT: z.preprocess(v => v || undefined, z.coerce.number().int().positive().default(587)),
   SMTP_USER: z.string().optional().transform(v => v || undefined),
   SMTP_PASS: z.string().optional().transform(v => v || undefined),
-  MAIL_FROM: z.string().optional().transform(v => v || 'TradeX Global <no-reply@tradex.ao>'),
+  MAIL_FROM: z.string().optional().transform(v => v || 'TradeX Global <geral@tradeximportacoes.com>'),
   // Para onde vão as respostas dos clientes (vazio = o remetente)
   MAIL_REPLY_TO: z.string().optional().transform(v => v || undefined),
 
