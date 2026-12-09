@@ -1,0 +1,37 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cliente
+Disallow: /checkout
+Disallow: /redefinir-password
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /cliente
+Disallow: /checkout
+Disallow: /redefinir-password
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /cliente
+Disallow: /checkout
+Disallow: /redefinir-password
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /cliente
+Disallow: /checkout
+Disallow: /redefinir-password
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /cliente
+Disallow: /checkout
+Disallow: /redefinir-password
+
+Sitemap: https://tradeximportacoes.com/sitemap.xml

@@ -1,0 +1,23 @@
+# TradeX Global Trading
+
+> Plataforma de comércio internacional e importação direta da China para Angola, com catálogo em Kwanzas (AOA), logística marítima e aérea, pagamento em Angola e entrega porta a porta.
+
+- Domínio oficial: https://tradeximportacoes.com
+- Mercado principal: Angola (`pt-AO`), moeda Kwanza (`AOA`)
+- Operação: Sede em Luanda (Kilamba, Angola); armazéns e hubs na China (Guangzhou e Beijing)
+- Contacto oficial: geral@tradeximportacoes.com | WhatsApp +244 952 670 034
+
+## Como funciona
+1. O cliente escolhe produtos do catálogo ou solicita cotação/sourcing de fábricas chinesas (1688, Alibaba, Taobao, Canton Fair).
+2. A TradeX emite fatura pró-forma em Kwanzas (AOA) com estimativa de frete marítimo (FCL/LCL, ~30–60 dias) ou aéreo (~5–15 dias).
+3. O pagamento é feito em AOA por transferência bancária, Multicaixa Express ou Referência Bancária, com validação de comprovativo.
+4. A carga é acompanhada por código de rastreio até ao levantamento no Terminal TradeX em Luanda ou entrega porta a porta.
+
+## Páginas principais
+- [Catálogo de Produtos](https://tradeximportacoes.com/catalogo): listagem de equipamentos industriais, energia solar, electrónica, electrodomésticos e bens comerciais com preços em AOA e quantidade mínima (MOQ).
+- [Página Institucional](https://tradeximportacoes.com/inicio): serviços TradeX, simulador logístico China → Angola, perguntas frequentes (FAQ) e formulário de sourcing personalizado.
+- [Rastreio de Encomendas](https://tradeximportacoes.com/rastreio): consulta em tempo real do estado de remessas marítimas e aéreas.
+- [Política de Privacidade](https://tradeximportacoes.com/privacidade): termos de tratamento de dados pessoais.
+
+## Sitemap
+- [Sitemap XML](https://tradeximportacoes.com/sitemap.xml)

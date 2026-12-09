@@ -5,6 +5,7 @@
     { "source": "/", "destination": "/catalogo", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "https://tradex-backend-bice.vercel.app/api/v1/sitemap.xml" },
     { "source": "/inicio", "destination": "/inicio.html" },
     { "source": "/catalogo", "destination": "/catalogo.html" },
     { "source": "/produto", "destination": "/produto.html" },

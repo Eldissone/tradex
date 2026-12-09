@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './presentation/middlewares/error-handler.js';
 import { apiRouter } from './presentation/routes/index.js';
+import { sitemapRouter } from './presentation/routes/sitemap.routes.js';
 import { auditTrail } from './presentation/middlewares/audit.js';
 import { PUBLIC_UPLOADS_ROOT } from './infrastructure/storage/public-uploads.js';
 
@@ -77,6 +78,7 @@ app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.get('/', (_req, res) => {
   res.json({ ok: true, name: 'TradeX Global API', status: 'online', health: '/api/v1/health' });
 });
+app.use('/sitemap.xml', sitemapRouter);
 app.use('/api/v1', apiRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

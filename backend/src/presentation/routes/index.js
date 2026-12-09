@@ -11,6 +11,7 @@ import { productRequestsRouter } from './product-requests.routes.js';
 import { whatsappRouter } from './whatsapp.routes.js';
 import { analyticsRouter } from './analytics.routes.js';
 import { cronRouter } from './cron.routes.js';
+import { sitemapRouter } from './sitemap.routes.js';
 import { getSetting } from '../../infrastructure/settings.js';
 
 export const apiRouter = Router();
@@ -27,6 +28,7 @@ apiRouter.use('/admin', adminRouter);
 apiRouter.use('/webhooks/whatsapp', whatsappRouter);
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/cron', cronRouter);
+apiRouter.use('/sitemap.xml', sitemapRouter);
 
 // Conteúdos públicos (banners, destaques, FAQ) — null se ainda não houver versão guardada
 apiRouter.get('/config/cms', async (_req, res) => {
