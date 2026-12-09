@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/", "destination": "/catalogo", "permanent": false }
+    { "source": "/", "destination": "/catalogo", "permanent": true }
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "https://tradex-backend-bice.vercel.app/api/v1/sitemap.xml" },

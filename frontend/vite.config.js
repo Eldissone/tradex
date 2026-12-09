@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { resolve, basename } from 'path';
+import { injectSeoIntoHtml } from './seo/seo-head.js';
 
 // URLs amigáveis: /catalogo em vez de /catalogo.html (dev e preview).
 // Em produção, o servidor web deve fazer o mesmo (ver docs/operacao.md).
@@ -10,7 +11,7 @@ function cleanUrls() {
     const suffix = query ? '?' + query : '';
     // O site abre no catálogo; a página inicial (index.html) é servida em /inicio
     if (path === '/') {
-      res.statusCode = 302;
+      res.statusCode = 301;
       res.setHeader('Location', '/catalogo' + suffix);
       return res.end();
     }
@@ -38,6 +39,17 @@ function homeAlias() {
     enforce: 'post',
     generateBundle(_options, bundle) {
       this.emitFile({ type: 'asset', fileName: 'inicio.html', source: bundle['index.html'].source });
+    }
+  };
+}
+
+// Injeta meta tags SEO, canonical, Open Graph, robots (noindex) e JSON-LD no HTML gerado
+function seoHeadPlugin() {
+  return {
+    name: 'seo-head',
+    transformIndexHtml(html, ctx) {
+      const pageKey = basename(ctx.filename || 'index.html', '.html');
+      return injectSeoIntoHtml(html, pageKey === 'inicio' ? 'index' : pageKey);
     }
   };
 }
@@ -75,7 +87,7 @@ function securityHeaders() {
 }
 
 export default defineConfig({
-  plugins: [cleanUrls(), homeAlias(), securityHeaders()],
+  plugins: [cleanUrls(), seoHeadPlugin(), homeAlias(), securityHeaders()],
   server: { 
     port: 5174,
     host: '0.0.0.0'
