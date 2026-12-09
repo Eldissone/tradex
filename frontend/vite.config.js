@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { resolve, basename } from 'path';
 import { injectSeoIntoHtml } from './seo/seo-head.js';
 
@@ -86,8 +86,35 @@ function securityHeaders() {
   };
 }
 
+// Em dev e preview, encaminha /sitemap.xml para o endpoint dinâmico da API (como o rewrite na Vercel)
+function sitemapProxy() {
+  const attach = (server) => {
+    const mode = server.config?.mode || 'development';
+    const env = loadEnv(mode, __dirname, '');
+    const apiBase = (env.VITE_API_URL || process.env.VITE_API_URL || 'http://localhost:3000/api/v1').replace(/\/+$/, '');
+    server.middlewares.use('/sitemap.xml', async (_req, res) => {
+      try {
+        const upstream = await fetch(`${apiBase}/sitemap.xml`);
+        const body = await upstream.text();
+        res.statusCode = upstream.status;
+        res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/xml; charset=utf-8');
+        res.end(body);
+      } catch {
+        res.statusCode = 502;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end('Não foi possível obter o sitemap a partir da API.');
+      }
+    });
+  };
+  return {
+    name: 'sitemap-proxy',
+    configureServer: attach,
+    configurePreviewServer: attach
+  };
+}
+
 export default defineConfig({
-  plugins: [cleanUrls(), seoHeadPlugin(), homeAlias(), securityHeaders()],
+  plugins: [cleanUrls(), sitemapProxy(), seoHeadPlugin(), homeAlias(), securityHeaders()],
   server: { 
     port: 5174,
     host: '0.0.0.0'
