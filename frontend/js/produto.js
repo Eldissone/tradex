@@ -176,22 +176,22 @@ function renderLogistics(product) {
   const log = product.logistics;
   container.innerHTML = `
     <div class="logistics-card">
-      <h4>Origem & Embarque</h4>
+      <h3>Origem & Embarque</h3>
       <p><strong>Porto:</strong> ${log.originPort}</p>
       <p>Inspeção de qualidade e embalagem antes do envio.</p>
     </div>
     <div class="logistics-card">
-      <h4>Destino & Entrega</h4>
+      <h3>Destino & Entrega</h3>
       <p><strong>Desembarque:</strong> ${log.destinationPort}</p>
       <p>Entrega porta a porta ou levantamento gratuito no Terminal TradeX.</p>
     </div>
     <div class="logistics-card">
-      <h4>Prazos de Trânsito</h4>
+      <h3>Prazos de Trânsito</h3>
       <p><strong>Marítimo:</strong> ${log.transitTimeSea}</p>
       <p><strong>Aéreo:</strong> ${log.transitTimeAir}</p>
     </div>
     <div class="logistics-card">
-      <h4>Acondicionamento</h4>
+      <h3>Acondicionamento</h3>
       <p>${log.packing}</p>
     </div>
   `;

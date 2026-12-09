@@ -228,7 +228,7 @@ function setupCatalogHeroSlider() {
         <div class="catalog-slide-overlay"></div>
         <div class="catalog-slide-content">
           ${slide.eyebrow ? `<p class="eyebrow">${slide.eyebrow}</p>` : ''}
-          <h1>${esc(slide.title)}</h1>
+          ${idx === 0 ? `<h1>${esc(slide.title)}</h1>` : `<h2 class="catalog-slide-title">${esc(slide.title)}</h2>`}
           <p class="lead">${slide.lead || ''}</p>
         </div>
       </div>
