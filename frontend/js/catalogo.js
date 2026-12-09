@@ -63,7 +63,7 @@ function renderCatalog() {
         <a href="produto?id=${p.id}" class="nav-link">
           <div class="product-mirror-box">
             <div class="product-mirror-sheen"></div>
-            <img src="${esc(p.image)}" alt="${esc(p.title)}" class="product-mirror-img" loading="lazy" />
+            <img src="${esc(p.image)}" alt="" class="product-mirror-img" loading="lazy" />
             <div class="product-mirror-base"></div>
           </div>
 

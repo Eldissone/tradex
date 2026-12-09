@@ -147,7 +147,7 @@
           <div class="product-purchase-box">
             <div class="qty-selector">
               <button type="button" id="qtyMinusBtn" class="qty-btn" aria-label="Diminuir quantidade">−</button>
-              <input type="number" id="productQtyInput" class="qty-input" value="1" min="1" max="99" />
+              <input type="number" id="productQtyInput" class="qty-input" value="1" min="1" max="99" aria-label="Quantidade" />
               <button type="button" id="qtyPlusBtn" class="qty-btn" aria-label="Aumentar quantidade">+</button>
             </div>
 
@@ -160,27 +160,31 @@
             Solicitar Cotação Pró-forma Oficial
           </a>
 
-          <p id="productDescription" class="product-summary-text"></p>
+          <p id="productDescription" class="product-summary-text" hidden></p>
         </div>
       </div>
 
       <!-- Secção de Ficha Técnica Detalhada -->
-      <section class="specs-section">
-        <h2>Especificações Técnicas de Fábrica</h2>
-        <table class="specs-table">
-          <tbody id="techSpecsTableBody">
-            <!-- Injetado dinamicamente via produto.js -->
-          </tbody>
-        </table>
+      <section class="specs-section" id="productDetailsSpecsSection">
+        <div id="techSpecsBlock" hidden>
+          <h2>Especificações Técnicas de Fábrica</h2>
+          <table class="specs-table">
+            <tbody id="techSpecsTableBody">
+              <!-- Injetado dinamicamente via produto.js -->
+            </tbody>
+          </table>
+        </div>
 
-        <h2>Logística & Prazos de Entrega (China ➔ Angola)</h2>
-        <div class="logistics-cards-grid" id="logisticsInfoGrid">
-          <!-- Injetado dinamicamente via produto.js -->
+        <div id="logisticsBlock">
+          <h2>Logística & Prazos de Entrega (China ➔ Angola)</h2>
+          <div class="logistics-cards-grid" id="logisticsInfoGrid">
+            <!-- Injetado dinamicamente via produto.js -->
+          </div>
         </div>
       </section>
 
       <!-- Produtos Relacionados -->
-      <section class="specs-section">
+      <section class="specs-section" id="relatedProductsSection">
         <h2>Outros Produtos em Destaque</h2>
         <div class="product-grid" id="relatedProductsGrid">
           <!-- Injetado dinamicamente via produto.js -->

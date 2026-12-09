@@ -20,7 +20,12 @@ function showNotFound() {
   const titleEl = document.getElementById('productTitle');
   if (titleEl) titleEl.textContent = 'Produto não encontrado';
   const descEl = document.getElementById('productDescription');
-  if (descEl) descEl.innerHTML = 'Este produto já não está disponível. <a href="catalogo">Ver o catálogo</a>.';
+  if (descEl) {
+    descEl.hidden = false;
+    descEl.innerHTML = 'Este produto já não está disponível. <a href="catalogo">Ver o catálogo</a>.';
+  }
+  document.getElementById('techSpecsBlock')?.setAttribute('hidden', '');
+  document.getElementById('logisticsBlock')?.setAttribute('hidden', '');
   document.querySelectorAll('#productPriceAoa, #productUnitInfo').forEach(el => { el.textContent = ''; });
   document.getElementById('btnAddToCartDetail')?.setAttribute('disabled', 'true');
 }
@@ -77,11 +82,17 @@ function renderProductDetails(product) {
     qtyInput.value = currentQuantity;
   }
   if (unitInfoEl) unitInfoEl.textContent = `Preço por ${product.unit} (MOQ: ${product.moq})`;
-  if (descEl) descEl.textContent = product.description;
+  if (descEl) {
+    const descText = (product.description || '').trim();
+    descEl.textContent = descText;
+    descEl.hidden = !descText;
+  }
 
   if (mainImg && product.images && product.images.length > 0) {
     mainImg.src = product.images[0].url;
-    mainImg.alt = product.title;
+    mainImg.alt = product.images[0].label
+      ? `${product.title} — ${product.images[0].label}`
+      : product.title;
   }
   if (angleBadge && product.images && product.images.length > 0) {
     angleBadge.textContent = product.images[0].label;
@@ -95,12 +106,15 @@ function renderThumbnails(product) {
   const angleBadge = document.getElementById('activeAngleBadge');
   if (!container || !product.images) return;
 
-  container.innerHTML = product.images.map((img, index) => `
+  container.innerHTML = product.images.map((img, index) => {
+    const thumbAlt = img.label ? `${product.title} — ${img.label}` : `${product.title} — Ângulo ${index + 1}`;
+    return `
     <button type="button" class="product-thumb ${index === 0 ? 'active' : ''}" data-index="${index}">
-      <img src="${esc(img.url)}" alt="${esc(img.label)}" loading="lazy" decoding="async" />
+      <img src="${esc(img.url)}" alt="${esc(thumbAlt)}" loading="lazy" decoding="async" />
       <span class="product-thumb-label">Ângulo ${index + 1}</span>
     </button>
-  `).join('');
+  `;
+  }).join('');
 
   const thumbBtns = container.querySelectorAll('.product-thumb');
   thumbBtns.forEach(btn => {
@@ -114,6 +128,7 @@ function renderThumbnails(product) {
         mainImg.classList.add('transitioning');
         setTimeout(() => {
           mainImg.src = selected.url;
+          mainImg.alt = selected.label ? `${product.title} — ${selected.label}` : product.title;
           mainImg.classList.remove('transitioning');
         }, 120);
 
@@ -127,10 +142,20 @@ function renderThumbnails(product) {
 
 // 3. Ficha Técnica
 function renderTechSpecs(product) {
+  const block = document.getElementById('techSpecsBlock');
   const tbody = document.getElementById('techSpecsTableBody');
-  if (!tbody || !product.techSpecs) return;
+  const specs = Array.isArray(product.techSpecs)
+    ? product.techSpecs.filter(s => s && (s.label || s.value))
+    : [];
 
-  tbody.innerHTML = product.techSpecs.map(spec => `
+  if (!tbody || specs.length === 0) {
+    if (block) block.hidden = true;
+    if (tbody) tbody.innerHTML = '';
+    return;
+  }
+
+  if (block) block.hidden = false;
+  tbody.innerHTML = specs.map(spec => `
     <tr>
       <th>${esc(spec.label)}</th>
       <td>${esc(spec.value)}</td>
@@ -140,8 +165,13 @@ function renderTechSpecs(product) {
 
 // 4. Informações de Logística
 function renderLogistics(product) {
+  const block = document.getElementById('logisticsBlock');
   const container = document.getElementById('logisticsInfoGrid');
-  if (!container || !product.logistics) return;
+  if (!container || !product.logistics) {
+    if (block) block.hidden = true;
+    return;
+  }
+  if (block) block.hidden = false;
 
   const log = product.logistics;
   container.innerHTML = `
@@ -167,14 +197,22 @@ function renderLogistics(product) {
   `;
 }
 
-// 5. Produtos Relacionados
+// 5. Produtos Relacionados (prioriza a mesma categoria)
 function renderRelatedProducts(current) {
+  const section = document.getElementById('relatedProductsSection');
   const container = document.getElementById('relatedProductsGrid');
   if (!container) return;
 
-  const related = PRODUCTS_DATA
-    .filter(p => p.id !== current.id)
-    .slice(0, 3);
+  const others = PRODUCTS_DATA.filter(p => p.id !== current.id);
+  const sameCategory = others.filter(p => p.category && p.category === current.category);
+  const fallback = others.filter(p => !p.category || p.category !== current.category);
+  const related = [...sameCategory, ...fallback].slice(0, 3);
+
+  if (section) section.hidden = related.length === 0;
+  if (related.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
 
   container.innerHTML = related.map(p => `
     <article class="product-card" data-id="${p.id}">
@@ -182,7 +220,7 @@ function renderRelatedProducts(current) {
         <a href="produto?id=${p.id}" class="nav-link">
           <div class="product-mirror-box">
             <div class="product-mirror-sheen"></div>
-            <img src="${esc(p.image)}" alt="${esc(p.title)}" class="product-mirror-img" loading="lazy" />
+            <img src="${esc(p.image)}" alt="" class="product-mirror-img" loading="lazy" />
             <div class="product-mirror-base"></div>
           </div>
           <span class="product-category">${p.categoryLabel}</span>
