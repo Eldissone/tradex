@@ -53,18 +53,22 @@ function publicUrl(req, stored) {
 
 // Criar pedido (cliente com sessão ou convidado)
 productRequestsRouter.post('/', createLimiter, optionalAuth, imageUpload.single('image'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ ok: false, message: 'Anexe uma imagem do produto que procura.' });
-  const type = detectImageType(req.file.buffer);
-  if (!type) return res.status(400).json({ ok: false, message: 'Formato não suportado. Use JPG, PNG ou WEBP.' });
-
   const input = createSchema.parse(req.body);
+  if (!req.file && (!input.description || input.description.length < 5)) {
+    return res.status(400).json({ ok: false, message: 'Anexe uma imagem ou descreva o produto que procura.' });
+  }
 
-  let stored;
-  try {
-    stored = await savePublicImage(req.file.buffer, type);
-  } catch (err) {
-    console.error('[TradeX ProductRequests] Erro ao gravar imagem:', err.message);
-    return res.status(500).json({ ok: false, message: 'Não foi possível gravar a imagem. Tente novamente.' });
+  let imageUrl = '';
+  if (req.file) {
+    const type = detectImageType(req.file.buffer);
+    if (!type) return res.status(400).json({ ok: false, message: 'Formato não suportado. Use JPG, PNG ou WEBP.' });
+    try {
+      const stored = await savePublicImage(req.file.buffer, type);
+      imageUrl = publicUrl(req, stored);
+    } catch (err) {
+      console.error('[TradeX ProductRequests] Erro ao gravar imagem:', err.message);
+      return res.status(500).json({ ok: false, message: 'Não foi possível gravar a imagem. Tente novamente.' });
+    }
   }
 
   const created = await prisma.productRequest.create({
@@ -74,7 +78,7 @@ productRequestsRouter.post('/', createLimiter, optionalAuth, imageUpload.single(
       phone: input.phone,
       email: input.email ?? req.user?.email ?? null,
       description: input.description ?? null,
-      imageUrl: publicUrl(req, stored)
+      imageUrl
     }
   });
   await dispatch(notifyProductRequest(created, 'received'));

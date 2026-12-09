@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { PRODUCTS_DATA as ALL_PRODUCTS, loadProducts } from './product-store.js';
 import { cmsStore, loadCms } from './cms.js';
 import { openProductRequestModal } from './product-request.js';
+import { setupSourcingForm } from './sourcing-form.js';
 
 export { ALL_PRODUCTS };
 
@@ -210,22 +211,6 @@ async function setupFiltersAndSearch() {
   sortSelect?.addEventListener('change', () => {
     currentSort = sortSelect.value;
     renderCatalog();
-  });
-}
-
-function setupSourcingForm() {
-  const form = document.getElementById('sourcingForm');
-  const successMsg = document.getElementById('sourcingSuccessMsg');
-
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (successMsg) {
-      successMsg.classList.add('visible');
-      form.reset();
-      setTimeout(() => {
-        successMsg.classList.remove('visible');
-      }, 7000);
-    }
   });
 }
 

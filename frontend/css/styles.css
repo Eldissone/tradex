@@ -1633,6 +1633,12 @@ footer {
   display: block;
 }
 
+.sourcing-feedback-msg.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-left: 3px solid #dc2626;
+}
+
 .footer-brand-title {
   letter-spacing: .12em;
 }
@@ -1760,6 +1766,12 @@ footer {
 
 .sourcing-feedback-msg.visible {
   display: block;
+}
+
+.sourcing-feedback-msg.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-left: 3px solid #dc2626;
 }
 
 .footer-brand-title {

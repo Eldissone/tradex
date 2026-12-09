@@ -70,8 +70,12 @@ function openModal(id) {
   state.selected = r;
   $('requestModalMeta').textContent = `Recebido em ${when(r.createdAt)}`;
   const img = $('requestModalImg');
-  img.src = safeImg(r.imageUrl);
-  $('requestModalImgLink').href = safeImg(r.imageUrl) || '#';
+  const imgLink = $('requestModalImgLink');
+  const validImg = safeImg(r.imageUrl);
+  img.src = validImg;
+  img.hidden = !validImg;
+  imgLink.hidden = !validImg;
+  imgLink.href = validImg || '#';
   $('requestModalInfo').innerHTML = `
     <p><strong>${esc(r.name)}</strong></p>
     <p>Telefone/WhatsApp: <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></p>

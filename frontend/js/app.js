@@ -4,6 +4,7 @@ import { cartStore, renderCartList } from './cart.js';
 import { PRODUCTS_DATA, loadProducts } from './product-store.js';
 import { cmsStore, loadCms } from './cms.js';
 import { SHIPPING_MODES, DELIVERY_METHODS, CARGO_INSURANCE_RATE, getShippingMode, computeFreight, getDeliveryFee, formatTransitDays, loadShippingConfig } from './shipping-config.js';
+import { setupSourcingForm } from './sourcing-form.js';
 
 const PRODUCTS = PRODUCTS_DATA;
 
@@ -329,22 +330,6 @@ function setupTracking() {
   });
 }
 
-function setupSourcingForm() {
-  const form = document.getElementById('sourcingForm');
-  const successMsg = document.getElementById('sourcingSuccessMsg');
-
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (successMsg) {
-      successMsg.classList.add('visible');
-      form.reset();
-      setTimeout(() => {
-        successMsg.classList.remove('visible');
-      }, 7000);
-    }
-  });
-}
-
 // 6. Gestão Dinâmica do Accordion de Perguntas Frequentes (FAQ)
 function renderFaqSection() {
   const container = document.getElementById('faqAccordionContainer');
@@ -430,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('tradex:cart-changed', (e) => { if (e.detail?.source === 'server') updateCartUi(); });
   setupCalculator();
   setupTracking();
-  setupSourcingForm();
+  setupSourcingForm('Solicitação registada com sucesso! A equipa comercial da TradeX entrará em contacto com a cotação detalhada em Kwanzas.');
   renderFaqSection();
 
   window.addEventListener('tradex:products-changed', () => renderCarousel(activeCategory));

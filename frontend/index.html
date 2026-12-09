@@ -518,10 +518,14 @@
             <textarea id="productDesc" rows="3"
               placeholder="Indique especificações, quantidades estimadas ou cole aqui o link do produto..."></textarea>
           </div>
+          <div class="quote-field">
+            <label for="sourcingImage">Imagem do produto (opcional, JPG/PNG/WEBP até 4 MB)</label>
+            <input type="file" id="sourcingImage" accept="image/jpeg,image/png,image/webp" />
+          </div>
           <button type="submit" class="btn-dark btn-self-start">
             Enviar Solicitação de Cotação
           </button>
-          <div id="sourcingSuccessMsg" class="sourcing-feedback-msg">
+          <div id="sourcingSuccessMsg" class="sourcing-feedback-msg" role="status" aria-live="polite">
             Solicitação registada com sucesso! A equipa comercial da TradeX entrará em contacto com a cotação detalhada
             em Kwanzas.
           </div>
