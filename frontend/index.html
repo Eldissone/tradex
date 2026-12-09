@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="TradeX Global Trading - comércio internacional entre a China e Angola." />
   <title>TradeX Global Trading | China — Angola</title>
+  <link rel="preload" as="image" type="image/webp" imagesrcset="/hero-shopper-480.webp 480w, /hero-shopper.webp 896w" imagesizes="(max-width: 960px) 360px, 480px" fetchpriority="high" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Favicon & App Icons -->
@@ -124,7 +125,15 @@
           </div>
         </div>
         <div class="hero-media">
-          <img src="hero-shopper.png" alt="Empreendedora a comprar no comércio global TradeX com smartphone"
+          <img
+            src="/hero-shopper.webp"
+            srcset="/hero-shopper-480.webp 480w, /hero-shopper.webp 896w"
+            sizes="(max-width: 960px) 360px, 480px"
+            width="896"
+            height="1200"
+            fetchpriority="high"
+            decoding="async"
+            alt="Empreendedora a comprar no comércio global TradeX com smartphone"
             class="hero-person-img" />
         </div>
       </div>
